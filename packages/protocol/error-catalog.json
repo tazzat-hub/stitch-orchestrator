@@ -1,0 +1,171 @@
+{
+  "version": 1,
+  "description": "Proposed catalog; retryability and side effects are determined by job context.",
+  "errors": [
+    {
+      "code": "GATEWAY_UNAVAILABLE",
+      "category": "connectivity",
+      "suggestedAction": "Check local CLI status and start the configured gateway."
+    },
+    {
+      "code": "BROWSER_UNREACHABLE",
+      "category": "connectivity",
+      "suggestedAction": "Open Chrome and check the extension is enabled and paired."
+    },
+    {
+      "code": "CONNECTION_LOST",
+      "category": "connectivity",
+      "suggestedAction": "Reconnect and inspect existing job status; do not create another job."
+    },
+    {
+      "code": "PAIRING_REQUIRED",
+      "category": "configuration",
+      "suggestedAction": "Pair the extension using an authorized one-time code."
+    },
+    {
+      "code": "INVALID_CONFIGURATION",
+      "category": "configuration",
+      "suggestedAction": "Run doctor and review configuration changes."
+    },
+    {
+      "code": "VERSION_MISMATCH",
+      "category": "compatibility",
+      "suggestedAction": "Install compatible gateway and extension versions."
+    },
+    {
+      "code": "TOKEN_EXPIRED",
+      "category": "authentication",
+      "suggestedAction": "Renew or re-pair using the supported credential flow."
+    },
+    {
+      "code": "STITCH_LOGIN_REQUIRED",
+      "category": "authentication",
+      "suggestedAction": "Sign into Stitch in the configured Chrome profile."
+    },
+    {
+      "code": "ACCESS_DENIED",
+      "category": "authentication",
+      "suggestedAction": "Verify account, project permissions and remote authorization."
+    },
+    {
+      "code": "TAB_CLOSED",
+      "category": "browser",
+      "suggestedAction": "Reopen target and reconcile the existing job."
+    },
+    {
+      "code": "TARGET_CHANGED",
+      "category": "browser",
+      "suggestedAction": "Revalidate project, tab, frame and editor before mutation."
+    },
+    {
+      "code": "EDITOR_UNAVAILABLE",
+      "category": "browser",
+      "suggestedAction": "Check authenticated project editor readiness."
+    },
+    {
+      "code": "PROJECT_NOT_FOUND",
+      "category": "project",
+      "suggestedAction": "Verify project identity and access."
+    },
+    {
+      "code": "PROJECT_BUSY",
+      "category": "project",
+      "suggestedAction": "Inspect current generation and wait within deadline."
+    },
+    {
+      "code": "PROJECT_LOCKED",
+      "category": "project",
+      "suggestedAction": "Inspect reservation owner; do not bypass lock."
+    },
+    {
+      "code": "REFERENCE_NOT_FOUND",
+      "category": "references",
+      "suggestedAction": "Check exact screen prefix or explicitly authorize literal policy."
+    },
+    {
+      "code": "REFERENCE_AMBIGUOUS",
+      "category": "references",
+      "suggestedAction": "Resolve duplicate labels; do not select fuzzy match."
+    },
+    {
+      "code": "DRAFT_CONFLICT",
+      "category": "execution",
+      "suggestedAction": "Preserve draft; request explicit replacement authorization."
+    },
+    {
+      "code": "VERIFICATION_FAILED",
+      "category": "execution",
+      "suggestedAction": "Inspect draft and diagnostics; no Send."
+    },
+    {
+      "code": "SUBMISSION_UNCERTAIN",
+      "category": "execution",
+      "suggestedAction": "Reconcile existing job; never resend automatically."
+    },
+    {
+      "code": "GENERATION_FAILED",
+      "category": "generation",
+      "suggestedAction": "Inspect confirmed failure and reconcile any partial results."
+    },
+    {
+      "code": "QUOTA_EXCEEDED",
+      "category": "generation",
+      "suggestedAction": "Review quota and reset; no blind retry."
+    },
+    {
+      "code": "COMPLETION_UNCERTAIN",
+      "category": "generation",
+      "suggestedAction": "Resume observation and reconcile evidence; no new mutation."
+    },
+    {
+      "code": "UNSUPPORTED_PROJECT_TYPE",
+      "category": "compatibility",
+      "suggestedAction": "Discover supported provider capabilities for project."
+    },
+    {
+      "code": "MCP_CAPABILITY_UNAVAILABLE",
+      "category": "compatibility",
+      "suggestedAction": "Select supported route before mutation."
+    },
+    {
+      "code": "STITCH_UI_CHANGED",
+      "category": "compatibility",
+      "suggestedAction": "Collect sanitized trace and update verified adapter."
+    },
+    {
+      "code": "RECOVERY_REQUIRED",
+      "category": "recovery",
+      "suggestedAction": "Inspect existing job and follow safe recovery steps."
+    },
+    {
+      "code": "RECOVERY_EXHAUSTED",
+      "category": "recovery",
+      "suggestedAction": "Report unresolved state and required user action."
+    },
+    {
+      "code": "STATE_CONFLICT",
+      "category": "recovery",
+      "suggestedAction": "Reconcile state and preserve reservation."
+    },
+    {
+      "code": "STORAGE_UNAVAILABLE",
+      "category": "storage",
+      "suggestedAction": "Restore durable storage before mutations."
+    },
+    {
+      "code": "IDEMPOTENCY_CONFLICT",
+      "category": "execution",
+      "suggestedAction": "Use original request with original key; inspect existing job."
+    },
+    {
+      "code": "REMOTE_DISABLED",
+      "category": "configuration",
+      "suggestedAction": "Obtain explicit user authorization to enable remote execution."
+    },
+    {
+      "code": "AMBIGUOUS_TARGET",
+      "category": "browser",
+      "suggestedAction": "Select a verified browser session and target tab."
+    }
+  ]
+}

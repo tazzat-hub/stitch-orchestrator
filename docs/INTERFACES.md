@@ -1,0 +1,7 @@
+# Popup and dashboard requirements
+
+Existing v0.4.0 manual interface and dark visual identity are baseline. Preserve logo, composer, project selector, exact mention preparation, auto-submit off by default, clear draft confirmation, activity and diagnostics. New gateway indicator, pairing, remote opt-in/kill switch, job ownership/status, safe cancellation and dashboard link. Manual path works without gateway; closing popup never owns/cancels jobs. Reopen reconstructs state; block conflicting same-project mutations. Do not display remote progress as a percentage if unmeasurable.
+
+Gateway dashboard optional; served from same daemon, no separate service. P0 operational views: health/connections, jobs/details, diagnostics and settings/pairing. P1 events, reservations and token revocation. No canvas clone, design editor, prompt design platform or agent manager. Use same schemas/error catalog and event stream as agents, no separate business logic. Official MCP status is last checked/unknown unless verified by client. Authenticated UI, minimal local assets, no telemetry or external CDN. Dashboard remains unnecessary for execution.
+
+Focused product UI design round only after gateway capabilities are validated. Preserve current identity; proposed small set: extension connection/pairing, remote job, permission settings, dashboard overview, jobs/details, diagnostics/events, settings/security. No mandatory full redesign. This document governs our own product UI; public agent skills must not teach design.
