@@ -1,3 +1,5 @@
-# Agent adapters
+# Agent plugins
 
-Planned thin generated adapters for Claude Code, Codex and Antigravity. Shared skills live in skills/. Verify current official packaging and Streamable HTTP config for each client before creating manifests. Reuse official MCP; no duplicate registration, no bundled extension, no stdio. No installable packages yet.
+Not installable yet. Generate adapters for Claude Code, Codex and Antigravity from the [shared skills](../skills/). Verify each client's current packaging and Streamable HTTP configuration before writing manifests.
+
+Reuse the official MCP registration. Do not duplicate it, bundle the Chrome extension or add stdio.

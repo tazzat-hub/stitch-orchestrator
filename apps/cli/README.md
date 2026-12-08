@@ -1,3 +1,3 @@
 # CLI
 
-Planned deterministic setup, singleton lifecycle, pairing, offline doctor and recovery commands. Not implemented. See docs/DISTRIBUTION.md.
+Not implemented. The CLI will handle deterministic setup, the shared daemon's lifecycle, pairing, offline diagnostics and recovery. See [distribution and setup](../../docs/DISTRIBUTION.md).

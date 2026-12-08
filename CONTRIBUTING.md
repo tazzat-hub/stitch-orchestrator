@@ -1,5 +1,7 @@
 # Contributing
 
-Read AGENTS.md and the implementation plan. Contributions must address orchestration, not design guidance. Open an issue with reproduction, affected client/extension/gateway versions, expected vs observed result, sanitized trace and proposed test. Never attach Google credentials, real prompts, personal project IDs or sensitive screenshots.
+Read [AGENTS.md](AGENTS.md) and the [implementation plan](docs/IMPLEMENTATION-PLAN.md). Contributions should address orchestration rather than design guidance.
 
-Use small branches/PRs with tests and documentation. Record provider capability evidence and distinguish mocked from live tests. For state/protocol changes update schemas, error catalog, compatibility notes and fault-injection cases. Preserve prompt correctness and safe failure semantics before optimizing. No live generation in ordinary CI; explicitly authorize disposable-project tests. No published benchmarks without raw reproducible measurements. Follow SECURITY.md for vulnerabilities.
+For bug reports, include reproduction steps, affected client/extension/gateway versions, expected and observed behavior, a sanitized trace and a suggested regression test. Never attach Google credentials, real prompts, personal project IDs or sensitive screenshots.
+
+Keep PRs small and include tests and documentation. Record evidence for provider capabilities and distinguish mocked tests from live tests. Changes to state or protocol require updates to schemas, the error catalog, compatibility notes and fault-injection tests. Preserve prompt correctness and safe failure semantics before optimizing. No live generation in ordinary CI; explicitly authorize disposable-project tests. Publish benchmarks with raw, reproducible measurements. Report vulnerabilities through [SECURITY.md](SECURITY.md).

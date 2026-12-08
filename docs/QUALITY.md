@@ -1,6 +1,6 @@
 # Quality and performance
 
-All targets below are proposed budgets, not measured gateway results. Baseline v0.4.0 separately, preserving regression guarantees. Benchmark on reproducible runners; distinguish local overhead from Google inference time.
+These are proposed budgets, not gateway measurements. Benchmark v0.4.0 separately on reproducible runners and preserve regression guarantees. Separate orchestration overhead from Google inference time.
 
 ## Proposed budgets
 
@@ -19,16 +19,38 @@ All targets below are proposed budgets, not measured gateway results. Baseline v
 | Unsafe retry / duplicate Send in controlled tests | 0 |
 | Unbounded operation waits | 0 |
 
-Optimize event-driven scoped observers, persistent connections, indexed SQLite transactions, cache invalidation tied to project changes, efficient serialization, compact responses and progressive skills. Benchmark existing missing-reference timeout and repeated mentions; correctness before speed, no caching stale chip identity. Track stage timings, p50/p95/p99, throughput, errors, CPU/RSS, startup, reconnect and event recovery; bounded queues/backpressure. Optional Prometheus endpoint with low-cardinality non-private labels.
+Use scoped event observers, persistent connections, indexed SQLite transactions, project-aware cache invalidation, efficient serialization, compact responses and progressive skill loading. Measure missing-reference timeouts and repeated mentions before optimizing. Never cache stale chip identities or trade correctness for speed. Track stage timings, p50/p95/p99, throughput, errors, CPU/RSS, startup, reconnect and event recovery; bounded queues/backpressure. Optional Prometheus endpoint with low-cardinality non-private labels.
 
-## Test layers
+## Tests
 
 Unit (Vitest), property-based (fast-check), API/WS/SQLite integration, official SDK MCP conformance, schema/compatibility fixtures, Playwright extension/dashboard, K6 HTTP/MCP/SSE workloads, microbenchmarks, security and fault injection. Test Windows/macOS/Linux support as claimed. Validate clean plugin installs in each actual agent; HTTP-only. Use mock Stitch in CI; real browser and Google generation opt-in, disposable project, no secrets for public PRs.
 
-Required cases: popup closed from initiation through completion; close/reopen popup mid-job; manual gateway offline; no existing tab; focus/background behavior; wrong project/frame/ambiguous tab; exact/repeated/missing references; Unicode/blank lines/trailing newline; existing draft/attachments; manual vs remote lock; duplicate idempotency request; multiple clients; crash before/during/after Send; kill gateway; service worker restart; Chrome closed/reopened; expired auth; disconnect/replay/gaps/duplicates; stale events; late completion; quota; UI change; disk full/database corruption; incompatible protocol; authorization/revocation. Assert no wrong Send, no blind retry, no false completion, no indefinite waits. Include recovery coverage per error code.
+Required regression cases:
+
+- Popup closed throughout, popup close/reopen mid-job, manual mode with gateway offline, missing tab and background/focus behavior.
+- Wrong project/frame, ambiguous tab, exact/repeated/missing references, Unicode, blank lines, trailing newline, existing drafts and attachments.
+- Manual versus remote lock, duplicate idempotency requests and multiple clients.
+- Crash before/during/after Send, gateway termination, service-worker restart, Chrome close/reopen and expired auth.
+- Disconnects, replay, event gaps/duplicates, stale events, late completion, quota and UI changes.
+- Disk full, database corruption, incompatible protocol, authorization and revocation.
+
+Assert no wrong Send, no blind retry, no false completion, no indefinite waits. Include recovery coverage per error code.
 
 ## Workload and reporting
 
-Idle 60 min; smoke 1 client; normal 3 clients; load 10–50 simulated clients; stress 100–500; burst 1000 lightweight requests; soak 8–24h; prompt up to 100KB and 100–500 mention occurrences in synthetic fixtures (limits to validate); concurrent event subscribers and reconnect storms. Never stress Google. Capture commit, OS/CPU/runtime, runner, duration, warmup, repetitions, workload, tool versions, percentiles and variance. Benchmark comparable main/PR on equivalent runner, report raw results and artifact links. Suggested regression gates p95/throughput/RSS 10%, p99/startup 15%, calibrated for noise; zero correctness/security regressions. Do not block on noisy single samples.
+| Workload | Proposed size |
+|---|---|
+| Idle | 60 minutes |
+| Smoke | 1 client |
+| Normal | 3 clients |
+| Load | 10–50 simulated clients |
+| Stress | 100–500 simulated clients |
+| Burst | 1,000 lightweight requests |
+| Soak | 8–24 hours |
+| Prompt and mentions | Up to 100 KB and 100–500 mention occurrences in synthetic fixtures; validate limits |
 
-CI: PR lint/type/unit/integration and performance smoke; main full regression; nightly load/recovery; manual live/soak; release compatibility and measured results. Publish measured history via GitHub Pages and CI artifacts, README badges only real statuses. No fake coverage/performance values. Benchmark report format in benchmarks/README.md.
+Also test concurrent event subscribers and reconnect storms. Never stress Google. Capture commit, OS/CPU/runtime, runner, duration, warmup, repetitions, workload, tool versions, percentiles and variance. Benchmark comparable main/PR on equivalent runner, report raw results and artifact links. Proposed regression limits: p95 latency, throughput and RSS 10%; p99 and startup 15%. Calibrate for runner noise. No correctness or security regressions. Do not block a change on a noisy single measurement.
+
+## CI
+
+Run lint, type checks, unit/integration tests and performance smoke on PRs; full regression on main; load/recovery nightly; live and soak tests manually; compatibility checks and measured reports for releases. Publish measured history via GitHub Pages and CI artifacts, README badges only real statuses. No fake coverage/performance values. Benchmark report format in benchmarks/README.md.

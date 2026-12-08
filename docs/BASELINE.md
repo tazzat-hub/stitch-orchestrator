@@ -1,5 +1,11 @@
 # v0.4.0 baseline migration
 
-The maintainer-provided v0.4.0 ZIP was located and inspected during foundation work. Manifest V3, minimum Chrome 116, native editor bridge, content scripts, manual standalone popup, no gateway. README explicitly requires keeping the popup open during preparation. Existing automation uses exact reference matching and native chips, final prompt validation, explicit optional Send, missing-reference policies and no automatic resend. Archive contains 46 node tests. They were run in the foundation inspection environment using Node v22.16.0: 46 passed, 0 failed, 0 skipped (mocked/unit tests, not live Stitch). This is not a performance benchmark or proof of browser reliability.
+The maintainer's v0.4.0 ZIP was inspected during repository setup. It uses Manifest V3 (Chrome 116 minimum), a native editor bridge, content scripts and a standalone manual popup. There is no gateway. Its README requires the popup to remain open during preparation. Existing automation uses exact reference matching and native chips, final prompt validation, explicit optional Send, missing-reference policies and no automatic resend.
 
-The archive is not included in this commit. Its README contains an internal design project identifier and test fixtures include project names. Import from maintainer's local source after public-release audit; preserve the existing license and verify rights to assets. Do not publish raw archive, local logs or private project registry. Record sanitized import diff, original archive checksum, full test output and live regression evidence in the import PR. Keep existing manual behavior as baseline; popup independence is not implemented yet.
+## Recorded test result
+
+Node.js v22.16.0: 46 passed, 0 failed, 0 skipped. These are unit and mocked tests from the foundation inspection, not live Stitch tests or a performance benchmark.
+
+## Import
+
+The archive is not in the repository. Its README contains an internal design project identifier and test fixtures include project names. Import from maintainer's local source after public-release audit; preserve the existing license and verify rights to assets. Do not publish raw archive, local logs or private project registry. Include the sanitization diff, original archive checksum, full test output and live regression evidence in the import PR. Preserve manual behavior. Popup-independent execution still needs implementation and testing.

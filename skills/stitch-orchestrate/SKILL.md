@@ -2,6 +2,17 @@
 name: stitch-orchestrate
 description: Coordinate official Stitch MCP and browser-backed execution for Stitch generation or editing, resolve native references, monitor jobs and recover uncertain outcomes.
 ---
+
 # Orchestration
 
-This is a pre-alpha workflow contract. Discover tools and client/project capabilities before using them; never claim an unavailable gateway is installed. Prefer supported official operations. For observed DESIGN_V2 capability gaps, choose browser execution before dispatch. Never fallback after ambiguous mutation. Obtain authorization and cooperating project reservation before mutation; official locks are cooperative. Preserve supplied prompt intent, verify exact native references and final prompt, protect existing drafts. Strict missing reference policy by default. Choose prepare or explicit submit. Keep job ID and idempotency key, use bounded waits and event replay. Reconcile official inventory and observed generation evidence; do not equate Send with completion. On uncertainty, keep reservation, resume monitoring or request user action; never blindly resend. Report completed/failed/uncertain state and next action. Manual fallback is prompt transport only. No design advice or creative prompt editing.
+This is a pre-alpha specification. Discover tools and client/project capabilities before use. Do not claim an unavailable gateway is installed.
+
+1. Prefer supported official operations. For observed DESIGN_V2 capability gaps, select browser execution before dispatch. Never switch providers after an ambiguous mutation.
+2. Obtain authorization and a project reservation before mutation. Official MCP locking is cooperative.
+3. Preserve prompt intent, verify exact native references and the final prompt, and protect existing drafts. Default to strict missing-reference handling. Choose preparation or explicit submission.
+4. Retain the job ID and idempotency key. Use bounded waits and replay missed events.
+5. Reconcile official inventory with observed generation evidence. Send is not completion.
+6. On uncertainty, retain the reservation, resume observation or request user action. Never blindly resend.
+7. Report completed, failed or uncertain state and the next action.
+
+Manual fallback transports the prompt only. Do not give design advice or creatively edit prompts.

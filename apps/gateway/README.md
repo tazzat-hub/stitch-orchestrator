@@ -1,3 +1,5 @@
 # Gateway
 
-Planned single persistent local daemon with Streamable HTTP MCP, REST, SSE, authenticated WebSocket, durable jobs, locks, recovery and optional dashboard. Not implemented. See docs/ARCHITECTURE.md and docs/PROTOCOL.md. No stdio.
+Not implemented. One persistent local daemon will provide Streamable HTTP MCP, REST, SSE, authenticated WebSocket, durable jobs, locks, recovery and an optional dashboard. No stdio.
+
+See [architecture](../../docs/ARCHITECTURE.md) and [protocol](../../docs/PROTOCOL.md).
