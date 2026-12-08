@@ -15,3 +15,7 @@ Pre-alpha: no production security assurance. Report vulnerabilities privately vi
 - Dependency lockfiles, license audit, secret scan, reproducible releases, checksums and pinned CI actions. Untrusted PRs must never access live Stitch secrets or privileged publish workflows.
 
 Document limitations and test authentication, pairing, revocation, replay, draft protection, unsafe retry, origin and permission boundaries before public alpha.
+
+## Repository and CI security
+
+See [repository security policy](docs/REPOSITORY-SECURITY.md) for external contributor isolation, maintainer review, scanner configuration and required GitHub settings. No private-repository automation or privileged runner access from public PRs.

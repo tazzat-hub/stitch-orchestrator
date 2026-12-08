@@ -1,24 +1,20 @@
 name: Capture extension design previews
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'docs/preview-source/**'
-      - 'scripts/capture-previews.cjs'
-      - '.github/workflows/design-previews.yml'
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: design-previews-main
   cancel-in-progress: true
 jobs:
   capture:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - name: Install pinned rendering tools
         run: npm install --no-save --ignore-scripts --package-lock=false playwright@1.56.1 tailwindcss@3.4.17 @tailwindcss/forms@0.5.10 @tailwindcss/container-queries@0.1.1
       - name: Compile design CSS
@@ -27,11 +23,10 @@ jobs:
         run: npx --no-install playwright install --with-deps chromium
       - name: Capture PNGs
         run: node scripts/capture-previews.cjs
-      - name: Publish preview files
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add README.md docs/screenshots/*.png
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -m 'docs: publish extension design screenshots'
-          git push origin HEAD:main
+      - name: Upload preview artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: extension-design-previews
+          path: docs/screenshots/*.png
+          if-no-files-found: error
+          retention-days: 14
