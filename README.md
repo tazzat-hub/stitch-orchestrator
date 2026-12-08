@@ -1,5 +1,13 @@
 # Stitch Orchestrator
 
+[![Build: pending](https://img.shields.io/badge/build-pending-lightgrey)](docs/IMPLEMENTATION-PLAN.md)
+[![Tests: pending](https://img.shields.io/badge/tests-pending-lightgrey)](tests/README.md)
+[![Coverage: pending](https://img.shields.io/badge/coverage-pending-lightgrey)](docs/QUALITY.md)
+[![MCP: HTTP](https://img.shields.io/badge/MCP-HTTP-blue)](docs/PROTOCOL.md)
+[![Benchmarks: pending](https://img.shields.io/badge/benchmarks-pending-lightgrey)](benchmarks/README.md)
+[![Secret scan](https://github.com/Tazzat-Lab/stitch-orchestrator/actions/workflows/gitleaks.yml/badge.svg?branch=main)](https://github.com/Tazzat-Lab/stitch-orchestrator/actions/workflows/gitleaks.yml)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
+
 An unofficial, local-first orchestration bridge for Google Stitch. Its purpose is to bridge generation and editing capability gaps encountered with DESIGN_V2 projects in existing official MCP integrations, not to replace Google Stitch or teach UI design.
 
 **Status: engineering foundation (pre-alpha).** The existing manual Chrome extension v0.4.0 is the migration baseline; its source has not yet been imported here. Gateway, CLI, remote execution, dashboard and agent plugins are planned, not yet installable. No gateway benchmark results exist yet.
