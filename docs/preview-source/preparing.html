@@ -1,0 +1,193 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>0103 — Interactive popup · Preparing</title>
+  
+  
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    body { font-family: "Google Sans Text", "Google Sans", "Roboto", sans-serif; }
+    @property --composer-angle {
+      syntax: "<angle>";
+      initial-value: 110deg;
+      inherits: false;
+    }
+    @keyframes composer-orbit {
+      from { --composer-angle: 0deg; }
+      to { --composer-angle: 360deg; }
+    }
+    .composer-shell {
+      position: relative;
+      padding: 1.5px;
+      border-radius: 16px;
+      background: conic-gradient(
+        from var(--composer-angle),
+        #36373A 0deg,
+        #8065B6 55deg,
+        #A69AF5 120deg,
+        #416777 195deg,
+        #36373A 265deg,
+        #36373A 360deg
+      );
+      animation: composer-orbit 8s linear infinite;
+    }
+    .composer-inner {
+      border-radius: 14.5px;
+      background:
+        radial-gradient(120% 80% at 50% 0%, rgba(166, 154, 245, 0.1) 0%, rgba(65, 103, 119, 0.045) 45%, transparent 75%),
+        #1B1C1E;
+    }
+    .motion-paused .composer-shell {
+      animation-play-state: paused;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .composer-shell { animation: none; }
+    }
+  </style>
+<link rel="stylesheet" href="tailwind.generated.css">
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased">
+  <div class="min-h-screen bg-dark-surface flex flex-col justify-between px-page-margin py-gutter-md gap-gutter-md">
+
+    <div class="flex flex-col gap-gutter-md">
+
+      
+      <header class="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-dark-outline-variant">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <svg width="24" height="24" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0" aria-hidden="true">
+            <rect x="5" y="6" width="13" height="15" rx="3" stroke="#B4B5B9" stroke-width="2"></rect>
+            <rect x="14" y="11" width="13" height="15" rx="3" fill="#202123" stroke="#F1F1F1" stroke-width="2"></rect>
+            <path d="M11.5 13.5L20.5 18.5" stroke="#A69AF5" stroke-width="2" stroke-linecap="round"></path>
+            <circle cx="20.5" cy="18.5" r="2" fill="#A69AF5"></circle>
+          </svg>
+          <h1 class="font-headline text-headline-sm text-dark-on-surface truncate" data-design-text-token="headline-sm">Stitch Orchestrator</h1>
+          <span class="font-label text-label-sm text-accent-lavender shrink-0" data-design-text-token="label-sm">Preparing</span>
+        </div>
+
+        <button type="button" disabled aria-label="Refresh available projects" class="w-8 h-8 rounded-full bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface-variant cursor-not-allowed flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">refresh</span>
+        </button>
+      </header>
+
+      
+      <section class="flex items-center gap-gutter-sm">
+        <div class="flex-1 min-w-0 flex items-center justify-between gap-gutter-sm rounded-md bg-dark-surface-container-low border border-dark-outline-variant px-gutter-md py-2">
+          <div class="flex flex-col min-w-0">
+            <span class="font-title text-title-sm text-dark-on-surface truncate" data-design-text-token="title-sm">Example Workspace</span>
+            <span class="font-body text-body-sm text-dark-on-surface-variant truncate" data-design-text-token="body-sm">Locked · Window 1 · Tab 42</span>
+          </div>
+          <span class="material-symbols-outlined text-[16px] text-dark-on-surface-variant shrink-0" aria-hidden="true">lock</span>
+        </div>
+
+        <button type="button" title="Focus this Stitch tab in Chrome" class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded-full bg-dark-surface-container border border-dark-outline-variant hover:border-dark-outline text-dark-on-surface transition-colors duration-state-change shrink-0">
+          <span class="material-symbols-outlined text-[15px] text-dark-on-surface-variant" aria-hidden="true">open_in_new</span>
+          <span class="font-label text-label-md" data-design-text-token="label-md">Activate tab</span>
+        </button>
+      </section>
+
+      
+      <section class="composer-shell" data-state="preparing">
+        <div class="composer-inner p-gutter-md flex flex-col gap-gutter-sm">
+          <textarea rows="4" readonly class="w-full bg-transparent border-0 p-0 font-body text-body-md text-dark-on-surface-variant focus:ring-0 resize-none overflow-y-auto">Use @0001, @0095 and @0096 as references. Include @0097, @0098, @0099, @0101 and @0110 in the requested update to @0126…</textarea>
+
+          <div class="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-dark-outline-variant">
+            <span class="font-body text-body-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">16 mentions · 9 unique references</span>
+
+            <div class="flex items-center gap-gutter-xs">
+              <button type="button" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-dark-surface-container border border-dark-outline text-dark-on-surface hover:border-dark-error hover:text-dark-error font-label text-label-lg transition-colors duration-state-change" data-design-text-token="label-lg">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">stop_circle</span>
+                <span>Cancel</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    
+    <section class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-dark-outline-variant">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="w-2 h-2 rounded-full bg-accent-lavender"></span>
+          <span class="font-title text-title-sm text-dark-on-surface" data-design-text-token="title-sm">Matching references</span>
+          <span class="font-body text-body-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">11 of 16 mentions verified</span>
+        </div>
+
+        <button type="button" class="px-2.5 py-1 rounded-full bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">
+          Copy log
+        </button>
+      </div>
+
+      
+      <div class="w-full h-1 rounded-full bg-dark-surface-container-highest overflow-hidden">
+        <div class="h-full w-2/3 rounded-full bg-accent-lavender transition-all duration-surface-enter"></div>
+      </div>
+
+      
+      <div class="max-h-56 overflow-y-auto divide-y divide-dark-outline-variant border-t border-b border-dark-outline-variant">
+        <div class="py-2 flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <span class="material-symbols-outlined text-[15px] text-dark-on-surface-variant shrink-0" aria-hidden="true">check_circle</span>
+            <span class="font-body text-body-sm text-dark-on-surface shrink-0" data-design-text-token="body-sm">@0001</span>
+            <span class="font-body text-body-sm text-dark-on-surface-variant truncate" data-design-text-token="body-sm">Example screen A</span>
+          </div>
+          <span class="font-body text-body-sm text-dark-on-surface-variant shrink-0" data-design-text-token="body-sm">Verified</span>
+        </div>
+
+        <div class="py-2 flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <span class="material-symbols-outlined text-[15px] text-dark-on-surface-variant shrink-0" aria-hidden="true">check_circle</span>
+            <span class="font-body text-body-sm text-dark-on-surface shrink-0" data-design-text-token="body-sm">@0095</span>
+            <span class="font-body text-body-sm text-dark-on-surface-variant truncate" data-design-text-token="body-sm">Example screen B</span>
+          </div>
+          <span class="font-body text-body-sm text-dark-on-surface-variant shrink-0" data-design-text-token="body-sm">Verified (2×)</span>
+        </div>
+
+        <div class="py-2 flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <span class="material-symbols-outlined text-[15px] text-dark-on-surface-variant shrink-0" aria-hidden="true">check_circle</span>
+            <span class="font-body text-body-sm text-dark-on-surface shrink-0" data-design-text-token="body-sm">@0096</span>
+            <span class="font-body text-body-sm text-dark-on-surface-variant truncate" data-design-text-token="body-sm">Example screen C</span>
+          </div>
+          <span class="font-body text-body-sm text-dark-on-surface-variant shrink-0" data-design-text-token="body-sm">Verified (2×)</span>
+        </div>
+
+        <div class="py-2 flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <span class="material-symbols-outlined text-[15px] text-dark-on-surface-variant shrink-0" aria-hidden="true">check_circle</span>
+            <span class="font-body text-body-sm text-dark-on-surface shrink-0" data-design-text-token="body-sm">@0097</span>
+            <span class="font-body text-body-sm text-dark-on-surface-variant truncate" data-design-text-token="body-sm">Example screen D</span>
+          </div>
+          <span class="font-body text-body-sm text-dark-on-surface-variant shrink-0" data-design-text-token="body-sm">Verified (2×)</span>
+        </div>
+
+        <div class="py-2 flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <span class="material-symbols-outlined text-[15px] text-accent-lavender shrink-0" aria-hidden="true">sync</span>
+            <span class="font-body text-body-sm text-dark-on-surface shrink-0" data-design-text-token="body-sm">@0110</span>
+            <span class="font-body text-body-sm text-dark-on-surface-variant truncate" data-design-text-token="body-sm">Resolving native mention…</span>
+          </div>
+          <span class="font-body text-body-sm text-accent-lavender shrink-0" data-design-text-token="body-sm">Matching</span>
+        </div>
+      </div>
+
+      <details class="group">
+        <summary class="flex items-center justify-between py-1 cursor-pointer list-none text-dark-on-surface-variant hover:text-dark-on-surface-variant">
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Technical diagnostics</span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_more</span>
+        </summary>
+        <div class="pt-1 font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">
+          Editor transaction API verified · Tab 42 · 11/16 resolved
+        </div>
+      </details>
+    </section>
+
+  </div>
+
+  
+
+
+</body></html>
