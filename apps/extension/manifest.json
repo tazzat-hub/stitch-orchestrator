@@ -6,7 +6,8 @@
   "minimum_chrome_version": "116",
   "permissions": [
     "webNavigation",
-    "storage"
+    "storage",
+    "alarms"
   ],
   "host_permissions": [
     "https://stitch.google.com/*",

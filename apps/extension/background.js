@@ -24,10 +24,20 @@ const coordinator = globalThis.StitchCoordinator
 
 if (coordinator && globalThis.StitchGatewayClient) {
   const version = chrome.runtime?.getManifest?.()?.version || '0.5.0';
+  const RECONNECT_ALARM = 'stitch-gateway-watchdog';
+  const syncAlarm = gwStatus => {
+    if (!chrome.alarms) return;
+    if (gwStatus?.remoteEnabled && gwStatus?.paired) {
+      chrome.alarms.create(RECONNECT_ALARM, { periodInMinutes: 0.5 });
+    } else {
+      chrome.alarms.clear(RECONNECT_ALARM);
+    }
+  };
   gateway = globalThis.StitchGatewayClient.createGatewayClient({
     coordinator,
     extensionVersion: version,
     onStatusChange: status => {
+      syncAlarm(status);
       try {
         chrome.runtime?.sendMessage?.({ stitchGatewayStatus: status })?.catch?.(() => {});
       } catch {
@@ -35,7 +45,23 @@ if (coordinator && globalThis.StitchGatewayClient) {
       }
     }
   });
-  coordinator.hydrate().then(() => gateway.start()).catch(e => console.error('Stitch Orchestrator:', e));
+  const ensureStarted = () =>
+    coordinator
+      .hydrate()
+      .then(() => gateway.start())
+      .then(() => syncAlarm(gateway.getStatus()))
+      .catch(e => console.error('Stitch Orchestrator:', e));
+
+  ensureStarted();
+  chrome.runtime?.onInstalled?.addListener?.(() => { ensureStarted(); });
+  chrome.runtime?.onStartup?.addListener?.(() => { ensureStarted(); });
+  chrome.alarms?.onAlarm?.addListener?.(alarm => {
+    if (alarm?.name !== RECONNECT_ALARM) return;
+    const st = gateway.getStatus();
+    if (st.status !== 'connected' && st.status !== 'connecting') {
+      ensureStarted();
+    }
+  });
 }
 
 // Bind each independent popup window to the Stitch tab that launched it.
