@@ -27,9 +27,13 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
+          package-manager-cache: false
       - name: Install lockfile-pinned workspace dependencies
         shell: bash
         run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Audit workspace dependencies for moderate/high/critical advisories
+        shell: bash
+        run: pnpm audit --audit-level=moderate
       - name: Build packages
         shell: bash
         run: pnpm build
@@ -42,9 +46,15 @@ jobs:
       - name: Verify generated plugin adapters have no drift
         shell: bash
         run: node scripts/generate-plugins.mjs --check
-      - name: Verify extension staging and checksum generation
+      - name: Generate CycloneDX SBOM and verify runtime dependency licenses
+        shell: bash
+        run: pnpm sbom
+      - name: Verify extension and plugin ZIP packaging with SHA-256 checksums
         shell: bash
         run: node scripts/package-extension.mjs
       - name: Run simulated-browser latency smoke benchmark
         shell: bash
         run: pnpm bench
+      - name: Run standalone daemon RSS, burst, and 10s multi-client soak check
+        shell: bash
+        run: pnpm soak -- --duration-sec=10

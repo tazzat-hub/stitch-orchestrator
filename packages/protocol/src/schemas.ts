@@ -119,7 +119,7 @@ export const WsEnvelopeSchema = z.object({
   jobId: z.string().max(128).optional(),
   sequence: z.number().int().nonnegative().optional(),
   type: z.string().min(1).max(64),
-  payload: z.record(z.unknown()).default({})
+  payload: z.record(z.string(), z.unknown()).default({})
 });
 export type WsEnvelope = z.infer<typeof WsEnvelopeSchema>;
 

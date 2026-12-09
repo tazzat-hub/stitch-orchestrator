@@ -3,7 +3,28 @@
   "version": "0.1.0-alpha.1",
   "private": false,
   "type": "module",
+  "description": "Shared protocol schemas and structured error catalog for Stitch Orchestrator.",
   "license": "Apache-2.0",
+  "homepage": "https://github.com/Tazzat-Lab/stitch-orchestrator#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Tazzat-Lab/stitch-orchestrator.git",
+    "directory": "packages/protocol"
+  },
+  "bugs": {
+    "url": "https://github.com/Tazzat-Lab/stitch-orchestrator/issues"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "error-catalog.json",
+    "README.md"
+  ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -19,6 +40,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "zod": "^3.25.0"
+    "zod": "^4.6.7"
   }
 }

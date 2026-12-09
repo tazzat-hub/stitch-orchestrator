@@ -1,0 +1,109 @@
+# Getting started
+
+Set up Stitch Orchestrator in under 3 minutes so Claude Code, Codex, and Antigravity share one local Streamable HTTP MCP gateway (`http://127.0.0.1:47831/mcp`) backed by your authenticated Chrome session.
+
+## Prerequisites
+
+- **Node.js 24 LTS or newer** (`node -v`, tested on Node 24/26 LTS)
+- **Google Chrome 116+** signed into `https://stitch.google.com`
+- At least one coding agent: **Claude Code**, **Codex**, or **Antigravity**
+- *(Recommended)* Official Google Stitch MCP already configured in your agent for inventory, metadata, and asset retrieval
+
+## Step 1: Install the CLI and start the shared local gateway
+
+**Once published to npm (public alpha):**
+
+```bash
+npm install -g @stitch-orchestrator/cli
+stitch-orchestrator start
+```
+
+**From source (during private pre-release or local development):**
+
+```bash
+git clone https://github.com/Tazzat-Lab/stitch-orchestrator.git
+cd stitch-orchestrator
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm build
+node apps/cli/dist/bin.js start
+```
+
+This starts one persistent loopback daemon on `http://127.0.0.1:47831`:
+
+- Streamable HTTP MCP: `http://127.0.0.1:47831/mcp`
+- Authenticated extension WebSocket: `ws://127.0.0.1:47831/ws`
+- Auto-unlocking local dashboard: `http://127.0.0.1:47831/`
+
+If port `47831` is already used by another local app, `stitch-orchestrator` fails closed and tells you to pick another port via `STITCH_ORCHESTRATOR_PORT=47832`.
+
+## Step 2: Install and pair the Chrome extension (once per Chrome profile)
+
+1. Download `stitch-orchestrator-extension-0.5.0.zip` and `SHA256SUMS.txt` from the GitHub Release (or use `apps/extension/` directly when running from source) and verify the checksum:
+   ```bash
+   sha256sum -c SHA256SUMS.txt --ignore-missing
+   ```
+2. Unzip the archive, open `chrome://extensions`, enable **Developer mode**, and click **Load unpacked** on the extracted folder.
+3. Open (or reload) a Stitch project tab at `https://stitch.google.com/projects/<projectId>`.
+4. Click the **Stitch Orchestrator** toolbar icon, expand **Local gateway & pairing**, and click **1-click connect (localhost)**.
+5. Chrome automatically opens the local dashboard (`http://127.0.0.1:47831/?approve=pair_...`). Click **Approve pairing** once.
+
+Within ~1.5 seconds the extension connects and stays paired across Chrome and gateway restarts. You can close the extension popup — agents run through the MV3 background coordinator and never require the popup or dashboard to remain open.
+
+*(For CLI-only, headless, or LAN pairing, use `stitch-orchestrator pair` and paste the expiring 12-character code under **Manual pairing code (CLI / LAN)**.)*
+
+## Step 3: Connect your coding agent(s)
+
+### Option A — One-command automatic MCP registration (recommended)
+
+Preview changes first, then apply (creates timestamped backups and preserves existing official Stitch MCP credentials):
+
+```bash
+stitch-orchestrator init
+stitch-orchestrator init --apply
+```
+
+`init --apply` starts the gateway if needed and automatically wires `http://127.0.0.1:47831/mcp` plus your local loopback bearer token into `~/.claude.json`, `~/.codex/config.toml`, and `~/.gemini/config/mcp_config.json` (pass `--client <claude-code|codex|antigravity>` to target one client, or `--use-env-var` to reference `${STITCH_ORCHESTRATOR_TOKEN}` instead).
+
+### Option B — Install orchestration skills & plugins from Marketplace (no ZIP downloads)
+
+Once the repository is public, install the skills directly from the repository's native marketplace catalogs:
+
+- **Claude Code** (`.claude-plugin/marketplace.json`):
+  ```bash
+  /plugin marketplace add Tazzat-Lab/stitch-orchestrator
+  /plugin install stitch-orchestrator@tazzat-lab-stitch-orchestrator
+  ```
+- **Antigravity** (`plugins/antigravity/plugin.json`):
+  ```bash
+  agy plugin install https://github.com/Tazzat-Lab/stitch-orchestrator/tree/main/plugins/antigravity
+  ```
+  *(And via 1-click install once listed in the Antigravity Agent Marketplace.)*
+- **Codex** (`.agents/plugins/marketplace.json` & `plugins/codex/.codex-plugin/plugin.json`):
+  ```bash
+  npx codex-marketplace add Tazzat-Lab/stitch-orchestrator --plugins
+  ```
+
+*(Fallback plugin ZIPs are also published on GitHub Releases for air-gapped or pinned offline installs.)*
+
+## Step 4: Verify setup and run your first prompt
+
+Run read-only diagnostics:
+
+```bash
+stitch-orchestrator doctor
+```
+
+You should see Node 24+, `Gateway: ONLINE`, `Browsers: 1 connected`, and `Locks: 0 active (0 uncertain)`.
+
+Reload your coding agent and test a safe dry-run first:
+
+- *"Check Stitch Orchestrator status with `doctor_run` and `browser_get_status`."*
+- *"Prepare a prompt referencing `@0001` on my Stitch project without submitting."*
+- *"Submit a prompt to create a light-mode variant of `@0001`, wait for completion, and reconcile it with official Stitch MCP `list_screens`."*
+
+## Troubleshooting
+
+- **`EDITOR_UNAVAILABLE` right after installing/reloading the extension:** Refresh the already-open Stitch tab once (`Ctrl+R` / `Cmd+R`) so Chrome injects the `document_start` editor bridge.
+- **`DRAFT_CONFLICT`:** The Stitch composer already has unsent text. Inspect it in Stitch or authorize `clearExistingDraft: true`.
+- **`SUBMISSION_UNCERTAIN`:** Connection dropped during Send. Never retry blindly — check Stitch and official `list_screens`, then call `browser_reconcile_job` to close the job and release the project lock.
+- **Emergency stop:** Click **Kill switch & unpair** in the extension popup or run `stitch-orchestrator unpair` to revoke all browser credentials immediately.

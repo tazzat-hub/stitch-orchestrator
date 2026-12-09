@@ -23,8 +23,12 @@ function defaultConfigPath(client: SupportedClient, home: string): string {
       return join(home, '.claude.json');
     case 'codex':
       return join(home, '.codex', 'config.toml');
-    case 'antigravity':
-      return join(home, '.gemini', 'antigravity', 'mcp_config.json');
+    case 'antigravity': {
+      const modern = join(home, '.gemini', 'config', 'mcp_config.json');
+      const legacy = join(home, '.gemini', 'antigravity', 'mcp_config.json');
+      if (existsSync(modern) || !existsSync(legacy)) return modern;
+      return legacy;
+    }
   }
 }
 

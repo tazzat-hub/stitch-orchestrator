@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "stitch-orchestrator": {
+      "type": "http",
+      "url": "http://127.0.0.1:47831/mcp",
+      "headers": {
+        "Authorization": "Bearer ${STITCH_ORCHESTRATOR_TOKEN}"
+      }
+    }
+  }
+}

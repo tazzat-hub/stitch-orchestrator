@@ -2,5 +2,17 @@
   "name": "stitch-orchestrator",
   "displayName": "Stitch Orchestrator",
   "version": "0.1.0-alpha.1",
-  "description": "Streamable HTTP MCP bridge and orchestration-only skills for Google Stitch."
+  "description": "Browser-backed Streamable HTTP MCP bridge and orchestration-only skills for Google Stitch.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "Tazzat Lab",
+    "url": "https://github.com/Tazzat-Lab/stitch-orchestrator"
+  },
+  "homepage": "https://github.com/Tazzat-Lab/stitch-orchestrator",
+  "repository": "https://github.com/Tazzat-Lab/stitch-orchestrator",
+  "suggestedPrompts": [
+    "Check Stitch Orchestrator gateway and Chrome pairing diagnostics",
+    "Prepare a Stitch prompt with @0001 screen references without submitting",
+    "Reconcile my latest Stitch generation job against official Stitch MCP"
+  ]
 }

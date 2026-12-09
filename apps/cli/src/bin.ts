@@ -11,7 +11,7 @@ import {
   stopGatewayDaemon,
   unpairAllBrowsers
 } from './commands.js';
-import { readRuntimeState, runDoctor } from './doctor.js';
+import { runDoctor } from './doctor.js';
 
 function printHelp(): void {
   console.log(`Stitch Orchestrator CLI
@@ -32,9 +32,10 @@ Commands:
   logs          Print recent local gateway log lines
 
 Options:
-  --json        Output machine-readable JSON
-  --apply       Apply configuration changes during init (creates backup first)
-  --client <c>  Limit init to claude-code, codex, or antigravity
+  --json         Output machine-readable JSON
+  --apply        Apply configuration changes during init (creates backup first)
+  --use-env-var  Write \${STITCH_ORCHESTRATOR_TOKEN} reference instead of local bearer token
+  --client <c>   Limit init to claude-code, codex, or antigravity
 `);
 }
 
@@ -43,6 +44,7 @@ async function main(): Promise<void> {
   const cmd = args[0] || 'help';
   const asJson = args.includes('--json');
   const apply = args.includes('--apply');
+  const useEnvVar = args.includes('--use-env-var');
   const clientIdx = args.indexOf('--client');
   const selectedClient = clientIdx !== -1 ? (args[clientIdx + 1] as SupportedClient | undefined) : undefined;
 
@@ -128,7 +130,8 @@ async function main(): Promise<void> {
       const res = await runInit({
         clients: selectedClient ? [selectedClient] : undefined,
         apply,
-        startDaemon: apply
+        startDaemon: apply,
+        useEnvVar
       });
       if (asJson) {
         console.log(JSON.stringify(res, null, 2));
@@ -139,8 +142,13 @@ async function main(): Promise<void> {
           console.log(`  - ${p.client}: ${p.action} (${p.configPath})${p.backupPath ? ` [backup: ${p.backupPath}]` : ''}`);
         }
         const paths = resolveAppPaths();
-        const st = readRuntimeState(paths);
-        if (st?.agentToken) {
+        if (res.authMode === 'local-bearer-token') {
+          console.log(
+            apply
+              ? 'Local loopback bearer auth configured automatically from runtime-state.json (redacted in output). Reload your coding agent to connect.'
+              : 'Preview will configure local loopback bearer auth automatically when you pass --apply (pass --use-env-var to reference STITCH_ORCHESTRATOR_TOKEN instead).'
+          );
+        } else {
           console.log(`Export STITCH_ORCHESTRATOR_TOKEN from ${paths.statePath} (never paste tokens into agent chat).`);
         }
       }

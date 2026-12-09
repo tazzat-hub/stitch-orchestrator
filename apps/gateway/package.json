@@ -3,7 +3,27 @@
   "version": "0.1.0-alpha.1",
   "private": false,
   "type": "module",
+  "description": "Shared local Streamable HTTP MCP gateway and operational dashboard for Stitch Orchestrator.",
   "license": "Apache-2.0",
+  "homepage": "https://github.com/Tazzat-Lab/stitch-orchestrator#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Tazzat-Lab/stitch-orchestrator.git",
+    "directory": "apps/gateway"
+  },
+  "bugs": {
+    "url": "https://github.com/Tazzat-Lab/stitch-orchestrator/issues"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
@@ -13,14 +33,15 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "bench": "node ./dist/bench.js"
+    "bench": "node ./dist/bench.js",
+    "soak": "node ./dist/soak.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.17.4",
     "@stitch-orchestrator/protocol": "workspace:*",
     "fastify": "^5.4.0",
     "ws": "^8.18.3",
-    "zod": "^3.25.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/ws": "^8.18.1"

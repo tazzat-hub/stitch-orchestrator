@@ -152,23 +152,33 @@ export async function runInit(opts: CliContext & {
   clients?: SupportedClient[];
   apply?: boolean;
   startDaemon?: boolean;
+  useEnvVar?: boolean;
 } = {}) {
   const detected = detectAllClients({ homeDir: opts.homeDir });
   let daemonResult: { ok: boolean; alreadyRunning: boolean; url: string; pid?: number } | null = null;
   if (opts.startDaemon) {
     daemonResult = await startGatewayDaemon(opts);
   }
-  const { url } = resolveGatewayEndpoint(opts);
+  const { url, token } = resolveGatewayEndpoint(opts);
   const mcpUrl = `${url}/mcp`;
   const targets = opts.clients && opts.clients.length > 0 ? opts.clients : (['claude-code', 'codex', 'antigravity'] as SupportedClient[]);
   const plans = targets.map(client =>
     applyHttpMcpRegistration({
       client,
       mcpUrl,
+      bearerToken: !opts.useEnvVar && token ? token : undefined,
       dryRun: !opts.apply,
       homeDir: opts.homeDir
     })
   );
   const doctor = await runDoctor(opts);
-  return { detected, daemon: daemonResult, mcpUrl, applied: !!opts.apply, plans, doctor };
+  return {
+    detected,
+    daemon: daemonResult,
+    mcpUrl,
+    authMode: !opts.useEnvVar && token ? 'local-bearer-token' : 'env-var',
+    applied: !!opts.apply,
+    plans,
+    doctor
+  };
 }

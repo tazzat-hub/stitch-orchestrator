@@ -21,6 +21,61 @@ function jsonResult(data: unknown, isError = false) {
   };
 }
 
+// Hoist static Zod tool input schemas to module scope so stateless Streamable HTTP
+// requests never recompile 11 Zod schemas per call.
+const GET_STATUS_SCHEMA = {
+  includeOpenProjects: z.boolean().default(false).describe('Query connected extension for currently open Stitch project tabs.')
+};
+const OPEN_PROJECT_SCHEMA = {
+  projectId: z.string().regex(PROJECT_ID_RE),
+  tabId: z.number().int().positive().optional(),
+  openIfMissing: z.boolean().default(true),
+  activate: z.boolean().default(false),
+  browserSessionId: z.string().optional()
+};
+const PROMPT_DISPATCH_SCHEMA = {
+  projectId: z.string().regex(PROJECT_ID_RE),
+  prompt: z.string().min(1),
+  idempotencyKey: z.string().min(1).max(256),
+  missingReferencePolicy: MissingPolicySchema.default('strict'),
+  openIfMissing: z.boolean().default(true),
+  focusMode: FocusModeSchema.default('auto'),
+  clearExistingDraft: z.boolean().default(false).describe('Explicitly clear an existing Stitch draft before preparing (off by default; requires user authorization).'),
+  deadlineMs: z.number().int().min(1000).max(600000).default(120000),
+  browserSessionId: z.string().optional(),
+  tabId: z.number().int().positive().optional(),
+  reservationToken: z.string().optional()
+};
+const GET_JOB_SCHEMA = {
+  jobId: z.string().min(1),
+  includeEvents: z.boolean().default(false),
+  afterSeq: z.number().int().nonnegative().default(0)
+};
+const WAIT_FOR_GEN_SCHEMA = {
+  jobId: z.string().min(1),
+  timeoutMs: z.number().int().min(100).max(45000).default(25000)
+};
+const CANCEL_JOB_SCHEMA = {
+  jobId: z.string().min(1)
+};
+const RECONCILE_JOB_SCHEMA = {
+  jobId: z.string().min(1),
+  observedScreenIds: z.array(z.string()).optional(),
+  markCompleted: z.boolean().default(false),
+  resolveUncertain: z.boolean().default(false),
+  resolutionReason: z.string().max(500).optional()
+};
+const ACQUIRE_LOCK_SCHEMA = {
+  projectId: z.string().regex(PROJECT_ID_RE),
+  ttlMs: z.number().int().min(5000).max(600000).default(120000),
+  reason: z.string().max(256).optional()
+};
+const RELEASE_LOCK_SCHEMA = {
+  projectId: z.string().regex(PROJECT_ID_RE),
+  reservationToken: z.string().min(1)
+};
+const EMPTY_SCHEMA = {};
+
 export function createMcpServerForCaller(deps: {
   caller: CredentialRecord;
   store: GatewayStore;
@@ -38,9 +93,7 @@ export function createMcpServerForCaller(deps: {
   server.tool(
     'browser_get_status',
     'Inspect local gateway health, connected Chrome extension sessions, open Stitch tabs (optional), and active cooperative project locks. Read-only.',
-    {
-      includeOpenProjects: z.boolean().default(false).describe('Query connected extension for currently open Stitch project tabs.')
-    },
+    GET_STATUS_SCHEMA,
     async ({ includeOpenProjects }) => {
       const sessions = wsHub.listSessions();
       const locks = store.listProjectLocks();
@@ -67,13 +120,7 @@ export function createMcpServerForCaller(deps: {
   server.tool(
     'browser_open_project',
     'Open or reuse an allowlisted Google Stitch project tab in the paired Chrome browser.',
-    {
-      projectId: z.string().regex(PROJECT_ID_RE),
-      tabId: z.number().int().positive().optional(),
-      openIfMissing: z.boolean().default(true),
-      activate: z.boolean().default(false),
-      browserSessionId: z.string().optional()
-    },
+    OPEN_PROJECT_SCHEMA,
     async args => {
       if (!isProjectPermitted(caller, args.projectId)) {
         return jsonResult({ error: createStructuredError('ACCESS_DENIED', 'Credential is not scoped to this project.') }, true);
@@ -96,19 +143,7 @@ export function createMcpServerForCaller(deps: {
   server.tool(
     'browser_prepare_prompt',
     'Prepare and verify a Stitch prompt with exact @NNNN native screen mentions in the paired Chrome browser WITHOUT clicking Send. Popup does not need to be open.',
-    {
-      projectId: z.string().regex(PROJECT_ID_RE),
-      prompt: z.string().min(1),
-      idempotencyKey: z.string().min(1).max(256),
-      missingReferencePolicy: MissingPolicySchema.default('strict'),
-      openIfMissing: z.boolean().default(true),
-      focusMode: FocusModeSchema.default('auto'),
-      clearExistingDraft: z.boolean().default(false).describe('Explicitly clear an existing Stitch draft before preparing (off by default; requires user authorization).'),
-      deadlineMs: z.number().int().min(1000).max(600000).default(120000),
-      browserSessionId: z.string().optional(),
-      tabId: z.number().int().positive().optional(),
-      reservationToken: z.string().optional()
-    },
+    PROMPT_DISPATCH_SCHEMA,
     async args => {
       if (!isProjectPermitted(caller, args.projectId)) {
         return jsonResult({ error: createStructuredError('ACCESS_DENIED', 'Credential is not scoped to this project.') }, true);
@@ -123,19 +158,7 @@ export function createMcpServerForCaller(deps: {
   server.tool(
     'browser_submit_prompt',
     'Prepare, verify, persist Send intent, and explicitly click Send once in Stitch for an authorized project. Never retries Send blindly; returns submission_uncertain on mid-Send disconnect.',
-    {
-      projectId: z.string().regex(PROJECT_ID_RE),
-      prompt: z.string().min(1),
-      idempotencyKey: z.string().min(1).max(256),
-      missingReferencePolicy: MissingPolicySchema.default('strict'),
-      openIfMissing: z.boolean().default(true),
-      focusMode: FocusModeSchema.default('auto'),
-      clearExistingDraft: z.boolean().default(false).describe('Explicitly clear an existing Stitch draft before preparing (off by default; requires user authorization).'),
-      deadlineMs: z.number().int().min(1000).max(600000).default(120000),
-      browserSessionId: z.string().optional(),
-      tabId: z.number().int().positive().optional(),
-      reservationToken: z.string().optional()
-    },
+    PROMPT_DISPATCH_SCHEMA,
     async args => {
       if (!isProjectPermitted(caller, args.projectId)) {
         return jsonResult({ error: createStructuredError('ACCESS_DENIED', 'Credential is not scoped to this project.') }, true);
@@ -150,11 +173,7 @@ export function createMcpServerForCaller(deps: {
   server.tool(
     'browser_get_job',
     'Fetch durable job status, verified mention chips, error/recovery details, and optional ordered event history.',
-    {
-      jobId: z.string().min(1),
-      includeEvents: z.boolean().default(false),
-      afterSeq: z.number().int().nonnegative().default(0)
-    },
+    GET_JOB_SCHEMA,
     async ({ jobId, includeEvents, afterSeq }) => {
       const job = store.getJob(jobId);
       if (!job) {
@@ -169,10 +188,7 @@ export function createMcpServerForCaller(deps: {
   server.tool(
     'browser_wait_for_generation',
     'Bounded wait for a job to reach reconciling or terminal state. Capped at 45s to stay safely under MCP clients default 60s request timeout; call again if timedOut=true.',
-    {
-      jobId: z.string().min(1),
-      timeoutMs: z.number().int().min(100).max(45000).default(25000)
-    },
+    WAIT_FOR_GEN_SCHEMA,
     async ({ jobId, timeoutMs }) => {
       const res = await engine.waitForJob(jobId, timeoutMs);
       if (!res.job) {
@@ -186,9 +202,7 @@ export function createMcpServerForCaller(deps: {
   server.tool(
     'browser_cancel_job',
     'Cancel a job before Send, or stop monitoring after Send (cannot guarantee Stitch server cancellation after Send).',
-    {
-      jobId: z.string().min(1)
-    },
+    CANCEL_JOB_SCHEMA,
     async ({ jobId }) => {
       const res = await engine.cancelJob(jobId);
       if (!res.ok) return jsonResult({ error: res.error }, true);
@@ -200,13 +214,7 @@ export function createMcpServerForCaller(deps: {
   server.tool(
     'browser_reconcile_job',
     'Query live browser observation for a job, record reconciled official Stitch MCP screen IDs, or perform an explicit audited resolution of an uncertain lock.',
-    {
-      jobId: z.string().min(1),
-      observedScreenIds: z.array(z.string()).optional(),
-      markCompleted: z.boolean().default(false),
-      resolveUncertain: z.boolean().default(false),
-      resolutionReason: z.string().max(500).optional()
-    },
+    RECONCILE_JOB_SCHEMA,
     async ({ jobId, observedScreenIds, markCompleted, resolveUncertain, resolutionReason }) => {
       const res = await engine.reconcileJob(jobId, {
         observedScreenIds,
@@ -223,11 +231,7 @@ export function createMcpServerForCaller(deps: {
   server.tool(
     'project_acquire_lock',
     'Acquire a cooperative project reservation before official MCP or browser mutations. Note: cannot technically block direct external calls to Google.',
-    {
-      projectId: z.string().regex(PROJECT_ID_RE),
-      ttlMs: z.number().int().min(5000).max(600000).default(120000),
-      reason: z.string().max(256).optional()
-    },
+    ACQUIRE_LOCK_SCHEMA,
     async ({ projectId, ttlMs, reason }) => {
       if (!isProjectPermitted(caller, projectId)) {
         return jsonResult({ error: createStructuredError('ACCESS_DENIED', 'Credential is not scoped to this project.') }, true);
@@ -249,10 +253,7 @@ export function createMcpServerForCaller(deps: {
   server.tool(
     'project_release_lock',
     'Release a cooperative project reservation. Refuses to release durable uncertain locks without explicit reconcile resolution.',
-    {
-      projectId: z.string().regex(PROJECT_ID_RE),
-      reservationToken: z.string().min(1)
-    },
+    RELEASE_LOCK_SCHEMA,
     async ({ projectId, reservationToken }) => {
       const res = store.releaseProjectLock(projectId, reservationToken);
       if (res.blockedByUncertain) {
@@ -268,7 +269,7 @@ export function createMcpServerForCaller(deps: {
   server.tool(
     'doctor_run',
     'Run read-only local gateway diagnostics (runtime, storage, browser pairing, locks, uncertain jobs). Does not mutate configuration or projects.',
-    {},
+    EMPTY_SCHEMA,
     async () => {
       const sessions = wsHub.listSessions();
       const locks = store.listProjectLocks();
@@ -320,11 +321,16 @@ export async function handleStreamableHttpMcp(
   });
 
   reply.hijack();
-  reply.raw.on('close', () => {
+  const cleanup = () => {
     transport.close().catch(() => {});
     mcpServer.close().catch(() => {});
-  });
+  };
+  reply.raw.once('close', cleanup);
 
   await mcpServer.connect(transport);
-  await transport.handleRequest(req.raw, reply.raw, req.body);
+  try {
+    await transport.handleRequest(req.raw, reply.raw, req.body);
+  } finally {
+    cleanup();
+  }
 }
