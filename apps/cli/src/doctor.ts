@@ -62,7 +62,9 @@ export async function runDoctor(opts: {
 } = {}): Promise<DoctorReport> {
   const paths = resolveAppPaths(opts.dataDir);
   const state = readRuntimeState(paths);
-  const url = opts.gatewayUrl || (state?.host && state?.port ? `http://${state.host}:${state.port}` : `http://${DEFAULT_GATEWAY_HOST}:${DEFAULT_GATEWAY_PORT}`);
+  const envHost = process.env.STITCH_ORCHESTRATOR_HOST || DEFAULT_GATEWAY_HOST;
+  const envPort = Number(process.env.STITCH_ORCHESTRATOR_PORT || DEFAULT_GATEWAY_PORT);
+  const url = opts.gatewayUrl || (state?.host && state?.port ? `http://${state.host}:${state.port}` : `http://${envHost}:${envPort}`);
   const token = opts.token || state?.agentToken || process.env.STITCH_ORCHESTRATOR_TOKEN || null;
 
   const major = Number(process.versions.node.split('.')[0] || 0);

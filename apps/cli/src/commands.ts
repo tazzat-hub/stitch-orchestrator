@@ -27,7 +27,9 @@ async function isHealthy(url: string): Promise<boolean> {
 function resolveGatewayEndpoint(ctx: CliContext): { url: string; token: string | null } {
   const paths = resolveAppPaths(ctx.dataDir);
   const state = readRuntimeState(paths);
-  const url = ctx.gatewayUrl || (state?.host && state?.port ? `http://${state.host}:${state.port}` : `http://${DEFAULT_GATEWAY_HOST}:${DEFAULT_GATEWAY_PORT}`);
+  const envHost = process.env.STITCH_ORCHESTRATOR_HOST || DEFAULT_GATEWAY_HOST;
+  const envPort = Number(process.env.STITCH_ORCHESTRATOR_PORT || DEFAULT_GATEWAY_PORT);
+  const url = ctx.gatewayUrl || (state?.host && state?.port ? `http://${state.host}:${state.port}` : `http://${envHost}:${envPort}`);
   const token = ctx.token || state?.agentToken || process.env.STITCH_ORCHESTRATOR_TOKEN || null;
   return { url, token };
 }
