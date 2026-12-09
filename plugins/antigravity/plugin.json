@@ -1,0 +1,6 @@
+{
+  "name": "stitch-orchestrator",
+  "displayName": "Stitch Orchestrator",
+  "version": "0.1.0-alpha.1",
+  "description": "Streamable HTTP MCP bridge and orchestration-only skills for Google Stitch."
+}

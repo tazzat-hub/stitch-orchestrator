@@ -1,0 +1,28 @@
+{
+  "name": "@stitch-orchestrator/gateway",
+  "version": "0.1.0-alpha.1",
+  "private": false,
+  "type": "module",
+  "license": "Apache-2.0",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "stitch-orchestrator-gateway": "./dist/bin.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "bench": "node ./dist/bench.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.17.4",
+    "@stitch-orchestrator/protocol": "workspace:*",
+    "fastify": "^5.4.0",
+    "ws": "^8.18.3",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.1"
+  }
+}

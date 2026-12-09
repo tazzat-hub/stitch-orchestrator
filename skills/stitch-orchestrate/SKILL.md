@@ -5,15 +5,16 @@ description: Coordinate official Stitch MCP and browser-backed execution for Sti
 
 # Orchestration
 
-This is a pre-alpha specification. Discover installed tools and client/project capabilities before use. Do not claim an unavailable gateway is installed.
+Coordinate official Stitch MCP with the local Stitch Orchestrator Streamable HTTP MCP gateway (`http://127.0.0.1:47831/mcp`).
 
-1. **Discover and select provider before mutation:** inspect the project type (`PROJECT_DESIGN` vs `DESIGN_V2`) and installed official Stitch MCP tools. Prefer supported official operations (`get_project`, `list_screens`, `update_project`, `download_file`, and generation/editing tools where verified to work). Select browser-backed execution before dispatch when official generation or editing is unsupported or requires native `@NNNN` / `@{Exact screen title}` conversational context. Never switch providers automatically after an ambiguous or timed-out mutation.
-2. **Official long-running calls:** official `generate_screen_from_text`, `edit_screens` and `generate_variants` calls can take minutes. Never retry them blindly on timeout or connection drop; inspect/poll `get_screen` or `list_screens` instead.
-3. **Coordinate access:** obtain user authorization and a cooperative project reservation before mutating. Official MCP calls and manual user edits in Stitch cannot be technically blocked by the local gateway.
-4. **Preserve prompt intent and verify references:** do not rewrite creative prompt content. Use exact `@NNNN` prefixes (or `@{Exact screen title}` where supported), verify resolved native chips and final prompt text, and protect existing drafts. Default to `strict` missing-reference handling for automated agent workflows. Choose `prepare` or explicitly authorized `submit`.
-5. **Track jobs safely:** retain the `jobId` and `idempotencyKey`, use bounded waits, and replay missed events.
-6. **Reconcile before declaring completion:** Send is not completion. Reconcile browser lifecycle evidence with official MCP inventory (`list_screens` / `get_project`).
-7. **Handle uncertainty conservatively:** on connection loss during or after Send, retain the project reservation, resume observation/reconciliation, or request user confirmation. Never blindly resend.
-8. **Report accurately:** return completed, failed, or uncertain status with concrete evidence and the next safe action.
+1. **Select provider before mutation:** inspect `projectType` (`PROJECT_DESIGN` vs `DESIGN_V2`) via official `get_project`. Use official MCP for inventory, `update_project` metadata, `download_file`, and generation where verified to work. Route `DESIGN_V2` generation/editing or `@NNNN` native-mention prompts to Stitch Orchestrator before dispatch. Never switch providers automatically after an ambiguous or timed-out mutation.
+2. **Official long-running calls:** official `generate_screen_from_text`, `edit_screens`, and `generate_variants` calls can take minutes. Never retry them blindly on timeout; poll `get_screen` / `list_screens` instead.
+3. **Coordinate cooperatively:** acquire a reservation via `project_acquire_lock` when coordinating mutations (remember: gateway locks are cooperative and cannot technically block direct Google MCP calls or manual browser edits).
+4. **Prepare or explicitly submit:**
+   - Preserve supplied prompt intent verbatim; do not creatively rewrite prompts.
+   - Generate and retain a stable `idempotencyKey` before calling `browser_prepare_prompt` (no Send) or `browser_submit_prompt` (explicit single Send). Default `missingReferencePolicy` to `strict`.
+   - Reuse the exact same `idempotencyKey` if an HTTP response is lost; never generate a new key to retry an uncertain Send.
+5. **Wait and reconcile safely:** use `browser_get_job` and bounded `browser_wait_for_generation`. Send is not completion — reconcile browser-observed `node_<id>` screens against official MCP `list_screens` / `get_project`, then finalize via `browser_reconcile_job`.
+6. **Handle uncertainty conservatively:** if `submission_uncertain` or `completion_uncertain` occurs, leave the durable project lock intact, inspect Stitch or official MCP inventory, and only clear via `browser_reconcile_job` (`resolveUncertain: true`) with an explicit audited reason.
 
-Manual fallback transports the prompt only. Do not give design advice or creatively edit prompts.
+Do not give UI/UX design advice or creatively edit prompts.

@@ -1,0 +1,23 @@
+{
+  "name": "stitch-orchestrator",
+  "version": "0.1.0-alpha.1",
+  "private": true,
+  "description": "Browser-backed HTTP MCP orchestration bridge for Google Stitch.",
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@10.33.2",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "build": "pnpm --filter @stitch-orchestrator/protocol --filter @stitch-orchestrator/gateway --filter @stitch-orchestrator/cli build",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm --filter @stitch-orchestrator/extension test && pnpm --filter @stitch-orchestrator/protocol test && pnpm --filter @stitch-orchestrator/gateway test && pnpm --filter @stitch-orchestrator/cli test",
+    "bench": "pnpm --filter @stitch-orchestrator/gateway bench",
+    "plugins:build": "node scripts/generate-plugins.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  }
+}

@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  monorepo:
+    name: Monorepo build and tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Install lockfile-pinned workspace dependencies
+        shell: bash
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Build packages
+        shell: bash
+        run: pnpm build
+      - name: Typecheck packages
+        shell: bash
+        run: pnpm typecheck
+      - name: Run full automated test suite
+        shell: bash
+        run: pnpm test
+      - name: Verify generated plugin adapters have no drift
+        shell: bash
+        run: node scripts/generate-plugins.mjs --check
+      - name: Verify extension staging and checksum generation
+        shell: bash
+        run: node scripts/package-extension.mjs
+      - name: Run simulated-browser latency smoke benchmark
+        shell: bash
+        run: pnpm bench

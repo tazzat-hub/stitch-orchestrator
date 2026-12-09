@@ -1,0 +1,4 @@
+# Add to ~/.codex/config.toml (or run: stitch-orchestrator init --client codex --apply)
+[mcp_servers.stitch-orchestrator]
+url = "http://127.0.0.1:47831/mcp"
+bearer_token_env_var = "STITCH_ORCHESTRATOR_TOKEN"
