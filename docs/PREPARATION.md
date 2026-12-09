@@ -64,7 +64,7 @@ Inspected local Antigravity `StitchMCP` integration (`1.5.25`, read-only):
 - Exposes 18 tools: project CRUD (`create_project`, `get_project`, `update_project`, `delete_project`, `list_projects`), screen operations (`list_screens`, `get_screen`, `update_screen`), file retrieval (`download_file`), generation/editing (`generate_screen_from_text`, `edit_screens`, `generate_variants`), and design systems (`upload_design_md`, `create_design_system`, `create_design_system_from_design_md`, `update_design_system`, `list_design_systems`, `apply_design_system`).
 - Confirmed projects returned by `list_projects` carry `projectType: "DESIGN_V2"`.
 - No V2 conversational agent-chat MCP tool is exposed in this toolset.
-- Live generation/editing capability verification against a disposable `DESIGN_V2` project is scheduled for M2 (see [`docs/POC-PLANS.md`](POC-PLANS.md)).
+- Live capability checks on disposable `PROJECT_DESIGN` (V1) and `DESIGN_V2` (V2) projects are recorded in [`docs/MCP-CAPABILITIES.md`](MCP-CAPABILITIES.md): `create_project` creates `PROJECT_DESIGN` (`origin: "MCP"`), read/metadata tools work on `DESIGN_V2`, and `generate_screen_from_text`, `edit_screens`, and `generate_variants` fail fast on `DESIGN_V2` with `Precondition check failed.` Remaining screen-level checks (`download_file`, `update_project` `screen_instances`) and browser lifecycle traces run in M2 (see [`docs/POC-PLANS.md`](POC-PLANS.md)).
 
 ## 4. Maintainer decisions recorded (2026-12-09)
 
