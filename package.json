@@ -13,6 +13,9 @@
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm --filter @stitch-orchestrator/extension test && pnpm --filter @stitch-orchestrator/protocol test && pnpm --filter @stitch-orchestrator/gateway test && pnpm --filter @stitch-orchestrator/cli test",
     "bench": "pnpm --filter @stitch-orchestrator/gateway bench",
+    "soak": "pnpm --filter @stitch-orchestrator/gateway soak",
+    "sbom": "node scripts/generate-sbom.mjs",
+    "package:release": "node scripts/generate-sbom.mjs && node scripts/package-extension.mjs",
     "plugins:build": "node scripts/generate-plugins.mjs"
   },
   "devDependencies": {

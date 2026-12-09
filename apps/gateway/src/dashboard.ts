@@ -259,7 +259,7 @@ async function refreshAll() {
     });
 
     $('jobsBody').innerHTML = jobs.jobs.length
-      ? jobs.jobs.map(j => '<tr><td><code>' + esc(j.jobId) + '</code></td><td><code>' + esc(j.projectId) + '</code></td><td>' + esc(j.mode) + '</td><td><code>' + esc(j.state) + '</code></td><td>' + esc(String(j.promptSubmitted)) + '</td><td class="muted">' + (j.error ? esc(j.error.code + ': ' + j.error.message) : esc(j.chips.length + ' chip(s)')) + '</td></tr>').join('')
+      ? jobs.jobs.map(j => '<tr><td><code>' + esc(j.jobId) + '</code></td><td><code>' + esc(j.projectId) + '</code></td><td>' + esc(j.mode) + '</td><td><code>' + esc(j.state) + '</code></td><td>' + esc(String(Boolean(j.promptSubmitted))) + '</td><td class="muted">' + (j.error ? esc(j.error.code + ': ' + j.error.message) : esc(j.chips.length + ' chip(s)')) + '</td></tr>').join('')
       : '<tr><td colspan="6" class="muted">No jobs recorded yet.</td></tr>';
 
     $('diagPre').textContent = JSON.stringify(doctor, null, 2);

@@ -2,35 +2,36 @@
 
 [![CI](https://github.com/Tazzat-Lab/stitch-orchestrator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Tazzat-Lab/stitch-orchestrator/actions/workflows/ci.yml)
 [![Extension tests](https://github.com/Tazzat-Lab/stitch-orchestrator/actions/workflows/extension-tests.yml/badge.svg?branch=main)](https://github.com/Tazzat-Lab/stitch-orchestrator/actions/workflows/extension-tests.yml)
-[![Coverage: pending](https://img.shields.io/badge/coverage-pending-lightgrey)](docs/QUALITY.md)
-[![MCP: HTTP](https://img.shields.io/badge/MCP-HTTP-blue)](docs/PROTOCOL.md)
+[![Workflow security](https://github.com/Tazzat-Lab/stitch-orchestrator/actions/workflows/workflow-security.yml/badge.svg?branch=main)](https://github.com/Tazzat-Lab/stitch-orchestrator/actions/workflows/workflow-security.yml)
+[![MCP: Streamable HTTP](https://img.shields.io/badge/MCP-Streamable%20HTTP-blue)](docs/PROTOCOL.md)
 [![Benchmarks: local](https://img.shields.io/badge/benchmarks-local%20synthetic-blue)](benchmarks/README.md)
 [![Secret scan](https://github.com/Tazzat-Lab/stitch-orchestrator/actions/workflows/gitleaks.yml/badge.svg?branch=main)](https://github.com/Tazzat-Lab/stitch-orchestrator/actions/workflows/gitleaks.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
-Stitch Orchestrator is a browser-backed bridge for Google Stitch. The goal is to let Claude Code, Codex and Antigravity submit prompts through Chrome when their official MCP connection cannot generate or edit DESIGN_V2 screens. The planned gateway uses HTTP MCP and an authenticated browser session. The project complements the official MCP and does not teach UI design.
+Stitch Orchestrator is an open-source, browser-backed Streamable HTTP MCP bridge for Google Stitch. It lets Claude Code, Codex, and Antigravity prepare, submit, and monitor Stitch prompts through Chrome when the official Stitch MCP cannot generate or edit `DESIGN_V2` screens. The project complements the official Stitch MCP and does not teach UI design.
 
 ## Project status
 
-Alpha (in private development). Implemented and verified with 76 automated unit, mock, security, fault-injection, and Streamable HTTP MCP SDK tests:
+Alpha (private pre-release). Implemented and verified with **81 automated tests** (unit, mock, security, fault-injection, and official MCP SDK Streamable HTTP integration tests) plus live Chrome end-to-end runs on a disposable `DESIGN_V2` project:
 
-- Chrome MV3 extension (`apps/extension/`, v0.5.0) with background coordinator, durable checkpoints, opt-in loopback WebSocket client, lifecycle observer, and manual offline popup.
-- Shared protocol schemas and error catalog (`packages/protocol/`).
-- Local Node 24 LTS gateway (`apps/gateway/`) with Fastify, official MCP SDK Streamable HTTP (`/mcp`, 11 tools), `node:sqlite` WAL store, authenticated `/ws`, replayable SSE, and optional local dashboard (`/`).
-- Local CLI (`apps/cli/`) for daemon lifecycle, pairing, offline `doctor`, and idempotent `init`.
-- Generated thin plugin adapters (`plugins/`) from shared orchestration-only `skills/`.
+- **Chrome MV3 extension (`apps/extension/`, v0.5.0):** background execution coordinator, durable checkpoints, opt-in loopback WebSocket client with 1-click localhost pairing, read-only Stitch lifecycle observer, and offline manual popup.
+- **Shared protocol (`packages/protocol/`):** Zod v4 schemas and structured error/recovery catalog.
+- **Local Node 24 LTS gateway (`apps/gateway/`):** Fastify loopback server (`127.0.0.1:47831`), official MCP SDK Streamable HTTP (`/mcp`, 11 tools, no stdio), built-in `node:sqlite` WAL store, authenticated `/ws`, replayable SSE, and auto-unlocking loopback operational dashboard (`/`).
+- **Local CLI (`apps/cli/`):** daemon lifecycle (`start`/`stop`/`restart`/`status`), `/health` service-identity conflict detection, offline `doctor`, `pair`/`unpair`, and backup-protected idempotent `init`.
+- **Shared skills & thin plugins (`skills/`, `plugins/`):** 4 orchestration-only skills compiled into `plugins/claude-code`, `plugins/antigravity`, and `plugins/codex` with CI drift enforcement.
+- **Supply-chain & release integrity:** `pnpm audit --prod --audit-level=high` (`0` high/critical advisories), CycloneDX 1.5 SBOM + Apache-2.0-compatible license gate (`pnpm sbom`), deterministic extension/plugin ZIP packaging with `SHA256SUMS.txt` (`pnpm package:release`), and standalone daemon RSS/burst/soak checks (`pnpm soak`).
 
-Live Chrome end-to-end pairing/POC verification on a disposable `DESIGN_V2` Stitch project, README runtime screenshots, and M8 public-release gates remain before public alpha.
+Remaining pre-public gates are tracked in [M8 release readiness](docs/RELEASE-READINESS.md) (sanitized live README screenshots, repo-scoped agent credentials, live client plugin install verification, and public-only GitHub security toggles).
 
-## Intended workflow
+## Workflow
 
-1. Install the plugin for Claude Code, Codex or Antigravity.
-2. Run the initialization skill to reuse or configure official Stitch MCP, install a shared local gateway, and pair the separately installed Chrome extension.
-3. Run read-only diagnostics.
-4. Use official MCP for supported operations. Route unsupported generation/editing to the browser executor before dispatch.
-5. Track jobs by their persistent IDs, reconcile results and retrieve screen assets through the official MCP.
+1. Start one shared local gateway (`stitch-orchestrator start`, serving `http://127.0.0.1:47831/mcp`).
+2. Load the Chrome extension from `apps/extension/` (or a verified release ZIP), click **1-click connect (localhost)**, and approve once in the auto-unlocked local dashboard (`http://127.0.0.1:47831/`).
+3. Register the HTTP MCP endpoint in Claude Code, Codex, or Antigravity (`stitch-orchestrator init` for dry-run preview, `--apply` to write with timestamped backups while preserving existing official Stitch MCP credentials).
+4. Run read-only diagnostics (`stitch-orchestrator doctor` or `doctor_run`).
+5. Use the official Stitch MCP for supported inventory, metadata, and asset operations; route unsupported `DESIGN_V2` generation/editing to the browser gateway before dispatch, wait for bounded completion events (`browser_wait_for_generation`), and reconcile results against official `list_screens`.
 
-The extension popup is for manual prompt injection and local controls. Agents use Streamable HTTP MCP; neither popup nor dashboard must be open. Browser-backed execution still requires an available authenticated Chrome session. Remote execution is opt-in.
+The extension popup is for manual prompt preparation and local controls. Agents use Streamable HTTP MCP; neither popup nor dashboard needs to be open. Browser-backed execution requires an available authenticated Chrome session, and remote execution is opt-in.
 
 ## Architecture
 
@@ -49,10 +50,14 @@ flowchart TD
 
 ## Development
 
-Start with [AGENTS.md](AGENTS.md), [architecture](docs/ARCHITECTURE.md), [implementation plan](docs/IMPLEMENTATION-PLAN.md), [protocol](docs/PROTOCOL.md), [preparation checklist](docs/PREPARATION.md), [backlog](docs/BACKLOG.md), and [POC plans](docs/POC-PLANS.md). See [recovery](docs/RECOVERY.md), [security](SECURITY.md), [performance and testing](docs/QUALITY.md), [distribution](docs/DISTRIBUTION.md), and [interface requirements](docs/INTERFACES.md).
+- Core docs: [AGENTS.md](AGENTS.md), [architecture](docs/ARCHITECTURE.md), [protocol](docs/PROTOCOL.md), [recovery](docs/RECOVERY.md), [security](SECURITY.md), [quality & performance](docs/QUALITY.md), [distribution](docs/DISTRIBUTION.md), [interfaces](docs/INTERFACES.md).
+- Operational records: [backlog](docs/BACKLOG.md), [preparation](docs/PREPARATION.md), [MCP capabilities](docs/MCP-CAPABILITIES.md), [benchmarks](benchmarks/README.md), [release readiness](docs/RELEASE-READINESS.md), [ADR-0001](docs/adr/0001-baseline-reconciliation-and-scope.md), [ADR-0002](docs/adr/0002-localhost-auto-auth-and-one-click-pairing.md).
 
-Next: verify live v0.4.0 regression on a disposable Stitch project, then test popup-independent execution (POC A) and observe real Stitch generation signals (POC B) before writing completion detection.
+```bash
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm build && pnpm typecheck && pnpm test
+pnpm package:release
+pnpm bench && pnpm soak -- --duration-sec=15
+```
 
-Publish performance reports and installation instructions after the corresponding features are implemented and tested. See [benchmark policy](benchmarks/README.md).
-
-Licensed under Apache-2.0; check third-party asset and dependency licenses before import. Independent project; not affiliated with or endorsed by Google, Anthropic or OpenAI.
+Licensed under Apache-2.0. Independent project; not affiliated with or endorsed by Google, Anthropic, or OpenAI.
