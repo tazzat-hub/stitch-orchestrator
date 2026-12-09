@@ -27,12 +27,13 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
+          package-manager-cache: false
       - name: Install lockfile-pinned workspace dependencies
         shell: bash
         run: pnpm install --frozen-lockfile --ignore-scripts
-      - name: Audit runtime dependencies for high/critical advisories
+      - name: Audit workspace dependencies for moderate/high/critical advisories
         shell: bash
-        run: pnpm audit --prod --audit-level=high
+        run: pnpm audit --audit-level=moderate
       - name: Build, typecheck, and run full test suite
         shell: bash
         run: |
