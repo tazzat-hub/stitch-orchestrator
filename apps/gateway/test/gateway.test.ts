@@ -1,0 +1,338 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, it, expect, afterEach } from 'vitest';
+import { WebSocket } from 'ws';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { PROTOCOL_VERSION } from '@stitch-orchestrator/protocol';
+import { GatewayStore, createGateway, type GatewayInstance } from '../src/index.js';
+
+const cleanup: Array<() => Promise<void> | void> = [];
+
+afterEach(async () => {
+  while (cleanup.length > 0) {
+    const fn = cleanup.pop()!;
+    await fn();
+  }
+});
+
+async function connectSimExtension(
+  url: string,
+  agentToken: string,
+  onCommand?: (msg: Record<string, unknown>, ws: WebSocket) => void
+) {
+  const codeRes = await fetch(`${url}/api/v1/pairing/code`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${agentToken}` },
+    body: '{}'
+  }).then(r => r.json()) as { pairingCode: string; expiresAt: number };
+
+  const exRes = await fetch(`${url}/api/v1/pairing/exchange`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pairingCode: codeRes.pairingCode, extensionVersion: '0.5.0-test' })
+  }).then(r => r.json()) as { ok: boolean; token: string; browserSessionId: string; credentialId: string };
+
+  expect(exRes.ok).toBe(true);
+
+  const wsUrl = url.replace(/^http/, 'ws') + '/ws';
+  const ws = new WebSocket(wsUrl);
+  cleanup.push(() => { try { ws.close(); } catch {} });
+
+  const received: Array<Record<string, unknown>> = [];
+  await new Promise<void>((resolve, reject) => {
+    ws.on('open', () => {
+      ws.send(JSON.stringify({
+        protocolVersion: PROTOCOL_VERSION,
+        messageId: 'sim-hello',
+        sessionId: exRes.browserSessionId,
+        type: 'hello',
+        payload: { token: exRes.token, extensionVersion: '0.5.0-test', capabilities: ['prepare', 'submit', 'popup_independent'] }
+      }));
+    });
+    ws.on('message', raw => {
+      const msg = JSON.parse(raw.toString('utf8')) as Record<string, unknown>;
+      received.push(msg);
+      if (msg.type === 'hello_ack') {
+        expect((msg.payload as { ok: boolean }).ok).toBe(true);
+        resolve();
+        return;
+      }
+      if (onCommand) {
+        onCommand(msg, ws);
+        return;
+      }
+      if (msg.type === 'prepare_prompt') {
+        const p = msg.payload as Record<string, unknown>;
+        ws.send(JSON.stringify({
+          protocolVersion: PROTOCOL_VERSION,
+          messageId: `reply-${msg.commandId}`,
+          commandId: msg.commandId,
+          inReplyTo: msg.messageId,
+          sessionId: exRes.browserSessionId,
+          type: 'command_result',
+          payload: {
+            ok: true,
+            job: {
+              jobId: p.jobId,
+              state: p.autoSubmit ? 'send_dispatched' : 'prepared',
+              promptSubmitted: Boolean(p.autoSubmit),
+              chips: [{ id: 'node_1001', label: '0001 Overview' }],
+              skipped: [],
+              events: ['Prepared 1 native mention(s).'],
+              tabId: 77
+            }
+          }
+        }));
+      } else if (msg.type === 'observe_job') {
+        ws.send(JSON.stringify({
+          protocolVersion: PROTOCOL_VERSION,
+          messageId: `reply-${msg.commandId}`,
+          commandId: msg.commandId,
+          inReplyTo: msg.messageId,
+          sessionId: exRes.browserSessionId,
+          type: 'command_result',
+          payload: { ok: true, snapshot: { editorEmpty: true, nodeIds: ['node_1001', 'node_1003'] } }
+        }));
+      } else if (msg.type === 'resolve_uncertain') {
+        ws.send(JSON.stringify({
+          protocolVersion: PROTOCOL_VERSION,
+          messageId: `reply-${msg.commandId}`,
+          commandId: msg.commandId,
+          inReplyTo: msg.messageId,
+          sessionId: exRes.browserSessionId,
+          type: 'command_result',
+          payload: { ok: true, released: true }
+        }));
+      }
+    });
+    ws.on('error', reject);
+  });
+
+  return { ws, received, pairingCode: codeRes.pairingCode, ...exRes };
+}
+
+async function createMcpClient(url: string, token: string, name = 'test-agent') {
+  const client = new Client({ name, version: '1.0.0' });
+  const transport = new StreamableHTTPClientTransport(new URL(`${url}/mcp`), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } }
+  });
+  await client.connect(transport);
+  cleanup.push(() => client.close());
+  return client;
+}
+
+describe('Gateway M3: Streamable HTTP MCP, durable jobs, security, and fault injection', () => {
+  it('connects multiple official MCP SDK clients over Streamable HTTP and executes prepare + idempotency', async () => {
+    const gw: GatewayInstance = createGateway({ port: 0, dbPath: ':memory:' });
+    const started = await gw.start();
+    cleanup.push(() => gw.stop());
+
+    await connectSimExtension(started.url, gw.agentToken!);
+    const clientA = await createMcpClient(started.url, gw.agentToken!, 'claude-sim');
+    const clientB = await createMcpClient(started.url, gw.agentToken!, 'codex-sim');
+
+    const toolsRes = await clientA.listTools();
+    const names = toolsRes.tools.map(t => t.name);
+    expect(names).toHaveLength(11);
+    expect(names).toContain('browser_prepare_prompt');
+    expect(names).toContain('browser_submit_prompt');
+    expect(names).toContain('doctor_run');
+
+    // Client A prepares prompt
+    const prep = await clientA.callTool({
+      name: 'browser_prepare_prompt',
+      arguments: {
+        projectId: 'demo_proj',
+        prompt: 'Design @0001 in light mode',
+        idempotencyKey: 'key-1'
+      }
+    });
+    expect(prep.isError).toBe(false);
+    const body = JSON.parse((prep.content as Array<{ text: string }>)[0]!.text);
+    expect(body.ok).toBe(true);
+    expect(body.job.state).toBe('prepared');
+    expect(body.job.chips[0].id).toBe('node_1001');
+
+    // Identical idempotencyKey returns same job without re-dispatching
+    const dup = await clientB.callTool({
+      name: 'browser_prepare_prompt',
+      arguments: {
+        projectId: 'demo_proj',
+        prompt: 'Design @0001 in light mode',
+        idempotencyKey: 'key-1'
+      }
+    });
+    const dupBody = JSON.parse((dup.content as Array<{ text: string }>)[0]!.text);
+    expect(dupBody.deduplicated).toBe(true);
+    expect(dupBody.job.jobId).toBe(body.job.jobId);
+
+    // Same idempotencyKey with different payload conflicts
+    const conflict = await clientA.callTool({
+      name: 'browser_prepare_prompt',
+      arguments: {
+        projectId: 'demo_proj',
+        prompt: 'Different prompt text!',
+        idempotencyKey: 'key-1'
+      }
+    });
+    expect(conflict.isError).toBe(true);
+    const confBody = JSON.parse((conflict.content as Array<{ text: string }>)[0]!.text);
+    expect(confBody.error.code).toBe('IDEMPOTENCY_CONFLICT');
+  });
+
+  it('fault injection: disconnect during Send marks submission_uncertain, blocks retries, and requires explicit reconcile', async () => {
+    const gw = createGateway({ port: 0, dbPath: ':memory:' });
+    const started = await gw.start();
+    cleanup.push(() => gw.stop());
+
+    await connectSimExtension(started.url, gw.agentToken!, (msg, ws) => {
+      if (msg.type === 'prepare_prompt') {
+        // Simulate sudden browser/extension disconnect right during Send!
+        ws.terminate();
+      }
+    });
+
+    const client = await createMcpClient(started.url, gw.agentToken!);
+    const submit = await client.callTool({
+      name: 'browser_submit_prompt',
+      arguments: {
+        projectId: 'demo_v2',
+        prompt: 'Generate screen using @0001',
+        idempotencyKey: 'send-crash-1'
+      }
+    });
+    expect(submit.isError).toBe(true);
+    const submitBody = JSON.parse((submit.content as Array<{ text: string }>)[0]!.text);
+    expect(submitBody.error.code).toBe('SUBMISSION_UNCERTAIN');
+    expect(submitBody.error.safeToRetry).toBe(false);
+    expect(submitBody.job.state).toBe('submission_uncertain');
+
+    // Reconnect a healthy extension: project MUST still be blocked by uncertain lock!
+    await connectSimExtension(started.url, gw.agentToken!);
+    const blocked = await client.callTool({
+      name: 'browser_submit_prompt',
+      arguments: {
+        projectId: 'demo_v2',
+        prompt: 'Retry blind send',
+        idempotencyKey: 'send-crash-2'
+      }
+    });
+    expect(blocked.isError).toBe(true);
+    const blockedBody = JSON.parse((blocked.content as Array<{ text: string }>)[0]!.text);
+    expect(blockedBody.error.code).toBe('SUBMISSION_UNCERTAIN');
+
+    // project_release_lock refuses to release an uncertain lock
+    const lockRecord = gw.store.getProjectLock('demo_v2')!;
+    const rel = await client.callTool({
+      name: 'project_release_lock',
+      arguments: { projectId: 'demo_v2', reservationToken: lockRecord.reservationToken }
+    });
+    expect(rel.isError).toBe(true);
+
+    // Explicit audited reconciliation resolves the uncertainty and unlocks the project
+    const rec = await client.callTool({
+      name: 'browser_reconcile_job',
+      arguments: {
+        jobId: submitBody.job.jobId,
+        observedScreenIds: ['node_1003'],
+        resolveUncertain: true,
+        markCompleted: true,
+        resolutionReason: 'Verified screen node_1003 via official MCP list_screens'
+      }
+    });
+    expect(rec.isError).toBe(false);
+    const recBody = JSON.parse((rec.content as Array<{ text: string }>)[0]!.text);
+    expect(recBody.job.state).toBe('completed');
+    expect(gw.store.getProjectLock('demo_v2')).toBeNull();
+  });
+
+  it('crash recovery: restarting gateway on SQLite file marks in-flight Send as submission_uncertain', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'stitch-orch-crash-'));
+    cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
+    const dbPath = join(dir, 'gateway.sqlite');
+
+    const store1 = new GatewayStore(dbPath);
+    const job = store1.createJob({
+      callerId: 'agent_1',
+      idempotencyKey: 'crash-restart-1',
+      requestHash: 'abc',
+      projectId: 'proj_restart',
+      mode: 'submit',
+      missingReferencePolicy: 'strict'
+    });
+    store1.updateJob(job.jobId, { state: 'send_intent_recorded', sendIntentRecordedAt: Date.now() });
+    store1.close();
+
+    const store2 = new GatewayStore(dbPath);
+    const recovered = store2.recoverOnStartup();
+    expect(recovered.uncertainJobs).toContain(job.jobId);
+    const after = store2.getJob(job.jobId)!;
+    expect(after.state).toBe('submission_uncertain');
+    expect(after.safeToRetry).toBe(false);
+    const lock = store2.getProjectLock('proj_restart');
+    expect(lock?.uncertain).toBe(true);
+    store2.close();
+  });
+
+  it('security boundaries: enforces Host, Origin, auth, no query tokens, pairing single-use, scoping, and live revocation', async () => {
+    const gw = createGateway({ port: 0, dbPath: ':memory:' });
+    const started = await gw.start();
+    cleanup.push(() => gw.stop());
+
+    // 1. Missing token => 401
+    const unauth = await fetch(`${started.url}/api/v1/jobs`);
+    expect(unauth.status).toBe(401);
+
+    // 2. Token in URL query => 400
+    const queryTok = await fetch(`${started.url}/api/v1/jobs?token=${gw.agentToken}`);
+    expect(queryTok.status).toBe(400);
+
+    // 3. Cross-origin CSRF => 403
+    const csrf = await fetch(`${started.url}/api/v1/jobs`, {
+      headers: { Authorization: `Bearer ${gw.agentToken}`, Origin: 'https://evil.example' }
+    });
+    expect(csrf.status).toBe(403);
+
+    // 4. Single-use pairing code cannot be replayed
+    const sim = await connectSimExtension(started.url, gw.agentToken!);
+    const replay = await fetch(`${started.url}/api/v1/pairing/exchange`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pairingCode: sim.pairingCode })
+    });
+    expect(replay.status).toBe(401);
+
+    // 5. Credential revocation immediately closes active WS with revoked frame
+    const closedPromise = new Promise<void>(resolve => sim.ws.once('close', () => resolve()));
+    const revRes = await fetch(`${started.url}/api/v1/credentials/${sim.credentialId}/revoke`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${gw.agentToken}` },
+      body: '{}'
+    });
+    expect(revRes.status).toBe(200);
+    await closedPromise;
+    expect(sim.received.some(m => m.type === 'revoked')).toBe(true);
+
+    // 6. Project-scoped agent credential cannot access another project
+    const scoped = gw.store.issueCredential({
+      kind: 'agent',
+      label: 'Scoped agent',
+      projectScope: ['allowed_only']
+    });
+    const denied = await fetch(`${started.url}/api/v1/locks/acquire`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${scoped.token}` },
+      body: JSON.stringify({ projectId: 'other_proj' })
+    });
+    expect(denied.status).toBe(403);
+
+    // 7. Local dashboard serves HTML with strict CSP and zero external CDN links
+    const dash = await fetch(`${started.url}/`);
+    expect(dash.status).toBe(200);
+    expect(dash.headers.get('content-security-policy')).toContain("default-src 'none'");
+    const html = await dash.text();
+    expect(html).not.toMatch(/https?:\/\/cdn\./i);
+  });
+});
