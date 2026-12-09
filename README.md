@@ -1,10 +1,10 @@
 # Stitch Orchestrator
 
-[![Build: pending](https://img.shields.io/badge/build-pending-lightgrey)](docs/IMPLEMENTATION-PLAN.md)
-[![Tests: pending](https://img.shields.io/badge/tests-pending-lightgrey)](tests/README.md)
+[![CI](https://github.com/Tazzat-Lab/stitch-orchestrator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Tazzat-Lab/stitch-orchestrator/actions/workflows/ci.yml)
+[![Extension tests](https://github.com/Tazzat-Lab/stitch-orchestrator/actions/workflows/extension-tests.yml/badge.svg?branch=main)](https://github.com/Tazzat-Lab/stitch-orchestrator/actions/workflows/extension-tests.yml)
 [![Coverage: pending](https://img.shields.io/badge/coverage-pending-lightgrey)](docs/QUALITY.md)
 [![MCP: HTTP](https://img.shields.io/badge/MCP-HTTP-blue)](docs/PROTOCOL.md)
-[![Benchmarks: pending](https://img.shields.io/badge/benchmarks-pending-lightgrey)](benchmarks/README.md)
+[![Benchmarks: local](https://img.shields.io/badge/benchmarks-local%20synthetic-blue)](benchmarks/README.md)
 [![Secret scan](https://github.com/Tazzat-Lab/stitch-orchestrator/actions/workflows/gitleaks.yml/badge.svg?branch=main)](https://github.com/Tazzat-Lab/stitch-orchestrator/actions/workflows/gitleaks.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
@@ -12,7 +12,15 @@ Stitch Orchestrator is a browser-backed bridge for Google Stitch. The goal is to
 
 ## Project status
 
-Pre-alpha. The audited manual Chrome extension v0.4.0 baseline and its 46 unit/mock tests are imported under [`apps/extension/`](apps/extension/). The gateway, CLI, popup-independent remote execution, dashboard and agent plugins are planned, not installable. Gateway performance has not been measured.
+Alpha (in private development). Implemented and verified with 76 automated unit, mock, security, fault-injection, and Streamable HTTP MCP SDK tests:
+
+- Chrome MV3 extension (`apps/extension/`, v0.5.0) with background coordinator, durable checkpoints, opt-in loopback WebSocket client, lifecycle observer, and manual offline popup.
+- Shared protocol schemas and error catalog (`packages/protocol/`).
+- Local Node 24 LTS gateway (`apps/gateway/`) with Fastify, official MCP SDK Streamable HTTP (`/mcp`, 11 tools), `node:sqlite` WAL store, authenticated `/ws`, replayable SSE, and optional local dashboard (`/`).
+- Local CLI (`apps/cli/`) for daemon lifecycle, pairing, offline `doctor`, and idempotent `init`.
+- Generated thin plugin adapters (`plugins/`) from shared orchestration-only `skills/`.
+
+Live Chrome end-to-end pairing/POC verification on a disposable `DESIGN_V2` Stitch project, README runtime screenshots, and M8 public-release gates remain before public alpha.
 
 ## Intended workflow
 

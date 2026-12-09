@@ -1,0 +1,21 @@
+{
+  "name": "@stitch-orchestrator/cli",
+  "version": "0.1.0-alpha.1",
+  "private": false,
+  "type": "module",
+  "license": "Apache-2.0",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "stitch-orchestrator": "./dist/bin.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@stitch-orchestrator/gateway": "workspace:*",
+    "@stitch-orchestrator/protocol": "workspace:*"
+  }
+}

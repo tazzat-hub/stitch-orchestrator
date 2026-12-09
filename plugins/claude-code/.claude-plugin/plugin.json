@@ -1,0 +1,11 @@
+{
+  "name": "stitch-orchestrator",
+  "version": "0.1.0-alpha.1",
+  "description": "Streamable HTTP MCP configuration and orchestration-only skills for Google Stitch.",
+  "keywords": [
+    "stitch",
+    "mcp",
+    "orchestration",
+    "chrome-extension"
+  ]
+}
