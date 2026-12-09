@@ -1,6 +1,6 @@
 # ADR-0001: Baseline v0.4.0 reconciliation and M1–M3 scope adjustments
 
-- **Status:** Proposed (pending maintainer review)
+- **Status:** Accepted (2026-12-09)
 - **Date:** 2026-12-09
 - **Context:** Local audit of the v0.4.0 extension source, existing specifications, and installed official Stitch MCP schemas.
 
@@ -21,9 +21,9 @@
 
 ## 2. M1–M3 engineering proposals
 
-### SQLite storage driver for M3 gateway
-- **Observation:** The local development runtime is Node `v25.9.0` while CI targets Node 22 LTS. Native addons such as `better-sqlite3` frequently break across Node major versions on Windows when prebuilt binaries lag behind releases.
-- **Proposal:** Evaluate Node's built-in `node:sqlite` (WAL mode, zero native compilation) as the primary candidate for M3, falling back to `better-sqlite3` only if `node:sqlite` lacks a required feature or fails Node 22 LTS stability/performance gates. Confirm in M3 before locking dependencies.
+### Node.js runtime baseline and SQLite storage driver for M3 gateway
+- **Observation:** Node 24 LTS ships unflagged built-in `node:sqlite`, avoiding native addon (`better-sqlite3`) rebuild failures across Node major versions on Windows, macOS and Linux.
+- **Decision:** Target **Node.js 24 LTS** (`>=24.0.0`) as the baseline runtime for CI and upcoming M3 gateway/CLI packages, and use built-in `node:sqlite` (WAL mode) as the primary storage driver, falling back to `better-sqlite3` only if concrete M3 stability or performance testing identifies a blocker.
 
 ### Leaner initial MCP tool surface in M3
 - **Observation:** `docs/PROTOCOL.md` lists 15 MCP tools. Every tool schema consumes prompt context across Claude Code, Codex and Antigravity.

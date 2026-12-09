@@ -8,8 +8,8 @@ Actionable engineering backlog derived from [`docs/IMPLEMENTATION-PLAN.md`](IMPL
 - [x] Audit repository and organization GitHub settings (permissions, runners, secrets metadata, rulesets).
 - [x] Sanitize and import v0.4.0 extension into `apps/extension/` with reproducible test script (46/46 passing).
 - [x] Add read-only CI workflows for extension tests (`Extension tests`) and workflow security (`actionlint` + `zizmor`).
-- [ ] Apply repository `main` rulesets (`main-required-pr-and-ci` + `main-maintainer-review`), enable `dependabot_security_updates`, enable `delete_branch_on_merge`, disable `has_wiki` *(requires maintainer approval)*.
-- [ ] Push `feat/m1-baseline-import` and merge baseline PR after CI passes *(requires maintainer approval)*.
+- [x] Apply repository `main` rulesets (`main-required-pr-and-ci` + `main-maintainer-review`), enable `dependabot_security_updates`, enable `delete_branch_on_merge`, disable `has_wiki`.
+- [ ] Merge `feat/m1-baseline-import` PR after CI passes and add `Extension tests` + `Workflow security` to `main-required-pr-and-ci`.
 - [ ] Capture and PR 5 sanitized live v0.4.0 screenshots on a disposable Stitch project *(requires browser capture)*.
 - [ ] Run manual `design-previews.yml` workflow dispatch on `main` to verify the `ubuntu-24.04` fix *(optional, maintainer approval)*.
 
@@ -40,7 +40,7 @@ Depends on: M1 complete (or runnable in parallel on a separate disposable projec
 Depends on: M1 + M2 exit gates + ADR-0001 confirmed.
 
 - [ ] **M3.1 Monorepo & protocol package:** Initialize pnpm workspace (`packages/protocol`, `apps/gateway`, `apps/cli`), TypeScript config, compiled schema validation, and shared `error-catalog.json` types.
-- [ ] **M3.2 Durable SQLite store:** Evaluate `node:sqlite` vs `better-sqlite3` on Node 22 LTS + Windows/Linux; implement WAL schema for jobs, ordered events, idempotency request hashes, cooperative reservations, and crash-safe Send intent records.
+- [ ] **M3.2 Durable SQLite store:** Implement WAL schema using Node 24 LTS built-in `node:sqlite` (fallback to `better-sqlite3` only if concrete testing finds a blocker) for jobs, ordered events, idempotency request hashes, cooperative reservations, and crash-safe Send intent records.
 - [ ] **M3.3 Gateway core:** Fastify loopback server (`127.0.0.1:47831`), Host/Origin validation, bearer/pairing auth, Streamable HTTP MCP (`/mcp` via official MCP TypeScript SDK — no stdio), REST (`/api/v1`), replayable SSE (`/api/v1/events`), and authenticated extension WebSocket (`/ws`).
 - [ ] **M3.4 Extension gateway client:** Integrate WebSocket client, pairing storage, fencing tokens, command deduplication, event cursor replay, and M2 lifecycle observer into `apps/extension`.
 - [ ] **M3.5 Fault-injection & multi-agent suite:** Verify crash before/during/after Send, restart recovery, lock conflicts, uncertain reservation persistence, and concurrent Claude/Codex/Antigravity clients against one gateway.
@@ -81,5 +81,6 @@ Depends on: M3–M6 complete.
 
 Depends on: M7 passing + public-release security review.
 
+- [ ] Switch local agent GitHub automation from broad personal `gh` credentials to a repository-scoped fine-grained PAT or GitHub App installation (`contents: write`, `pull_requests: write`, `issues: write` on `stitch-orchestrator` only).
 - [ ] Enable public-repo GitHub controls immediately upon visibility flip (Secret Scanning, Push Protection, Private Vulnerability Reporting, Fork PR outside-collaborator approval, CodeQL, Dependency Review).
 - [ ] Verify release packaging: extension ZIP + `SHA256SUMS.txt` draft release workflow, npm package ownership/install checks, compatibility matrix, and external-PR security test.

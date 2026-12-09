@@ -5,7 +5,7 @@
   "description": "Chrome MV3 extension for preparing and verifying Stitch prompts with native mentions.",
   "license": "Apache-2.0",
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=24.0.0"
   },
   "scripts": {
     "test": "node --test tests/*.test.js"

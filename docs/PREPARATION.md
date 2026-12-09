@@ -15,26 +15,19 @@ Operational record of pre-implementation preparation as of 2026-12-09 (baseline 
 - Full commit SHA pinning for GitHub Actions is enforced (`sha_pinning_required: true`).
 - Zero repository secrets, zero deploy keys, zero deployment environments, and zero self-hosted runners accessible to this repository.
 - Organization 2FA is enforced; organization base repository permission is `none`.
-- Dependabot alerts (`vulnerability-alerts`) are enabled.
-- Auto-merge is disabled (`allow_auto_merge: false`).
+- Dependabot alerts (`vulnerability-alerts`) and Dependabot security updates (`dependabot_security_updates`) are enabled.
+- Repository rulesets active on `main`:
+  - `main-required-pr-and-ci` (id `29069242`, **no bypass actors**): pull request required, conversation resolution required, up-to-date branch required (`strict_required_status_checks_policy: true`), required status check `Gitleaks` (add `Extension tests` and `Workflow security` after PR #2 merges).
+  - `main-maintainer-review` (id `29069243`, admin `pull_request`-only bypass — never direct push): 1 approving review, CODEOWNERS review, dismiss stale reviews on push, conversation resolution.
+- Auto-merge is disabled (`allow_auto_merge: false`), `delete_branch_on_merge` is enabled (`true`), and `has_wiki` is disabled (`false`).
 - Standalone checksum-pinned Gitleaks workflow (`Secret scan`, check name `Gitleaks`) passed on GitHub-hosted `ubuntu-24.04` (including `d8375c8` and `83f7878`).
 - Dependabot PR #1 (`actions/checkout` `4.2.2` → `7.0.1`) is merged.
 
-### Missing now (require maintainer approval / GitHub admin action)
+### Remaining repository controls
 
-1. **Repository rulesets on `main`** (separate CI enforcement from review bypass so solo-maintainer PRs are not deadlocked by GitHub's no-self-approval rule while never allowing direct pushes or CI bypass):
-   - **Ruleset 1 — `main-required-pr-and-ci`** (target `refs/heads/main`, **no bypass actors**):
-     - Require pull request before merging (`required_approving_review_count: 0` here; review enforced by Ruleset 2).
-     - Require conversation resolution (`required_review_thread_resolution: true`).
-     - Require status checks to pass with up-to-date branch (`strict_required_status_checks_policy: true`): `Gitleaks`, and add `Extension tests` + `Workflow security` once merged to `main`.
-   - **Ruleset 2 — `main-maintainer-review`** (target `refs/heads/main`, bypass: Repository Admin `actor_id: 5` with `bypass_mode: "pull_request"` only — never direct push):
-     - Require 1 approving review (`required_approving_review_count: 1`).
-     - Require CODEOWNERS review (`require_code_owner_review: true`).
-     - Dismiss stale reviews on push (`dismiss_stale_reviews_on_push: true`).
-2. **Enable `dependabot_security_updates`** in repository security settings.
-3. **Repository hygiene:** enable `delete_branch_on_merge`; disable `has_wiki` before public release.
-4. **Verify `design-previews.yml`:** trigger a manual `workflow_dispatch` on `main` to confirm the `ubuntu-24.04` fix succeeds (uploads artifact only, never commits).
-5. **Repository-scoped credentials:** evaluate a repository-scoped fine-grained PAT or GitHub App for local agent PR operations rather than a broad personal token.
+1. **Add new required checks after PR #2 merges:** add `Extension tests` and `Workflow security` to `main-required-pr-and-ci` (`29069242`) once their first runs succeed on `main`.
+2. **Verify `design-previews.yml`:** trigger a manual `workflow_dispatch` on `main` to confirm the `ubuntu-24.04` fix succeeds (uploads artifact only, never commits).
+3. **Agent credentials policy (decided 2026-12-09):** Keep the maintainer's authenticated `gh` session for private pre-alpha development. Before flipping the repository to `public` in M8, switch automated local agent GitHub operations to a dedicated repository-scoped fine-grained PAT (minimum permissions: `contents: write`, `pull_requests: write`, `issues: write`; scoped only to `stitch-orchestrator`; short expiration) or a repository-scoped GitHub App installation, and never expose broad org/admin scopes to agent workflows.
 
 ### Pre-public release gate (unsupported while private on GitHub Team plan)
 
@@ -73,10 +66,10 @@ Inspected local Antigravity `StitchMCP` integration (`1.5.25`, read-only):
 - No V2 conversational agent-chat MCP tool is exposed in this toolset.
 - Live generation/editing capability verification against a disposable `DESIGN_V2` project is scheduled for M2 (see [`docs/POC-PLANS.md`](POC-PLANS.md)).
 
-## 4. Open decisions requiring maintainer input
+## 4. Maintainer decisions recorded (2026-12-09)
 
-1. Authorize applying the two `main` repository rulesets, `dependabot_security_updates`, `delete_branch_on_merge`, and `has_wiki: false` via GitHub API/UI.
-2. Authorize pushing branch `feat/m1-baseline-import` and opening the baseline import PR after rulesets are active.
-3. Confirm whether to trigger a manual `workflow_dispatch` of `design-previews.yml` on `main`.
-4. Confirm or create a disposable `DESIGN_V2` Stitch project for manual v0.4.0 regression testing, README screenshots, POC A, and POC B.
-5. Confirm ADR-0001 scope recommendations (missing-reference enum normalization, `node:sqlite` evaluation for M3, and initial leaner MCP toolset).
+- **Runtime baseline:** Node.js 24 LTS (`>=24.0.0`), preferring built-in `node:sqlite` for M3 gateway persistence.
+- **ADR-0001:** Accepted (`strict | keep-literal | send-literal` policy enum, two-origin Stitch allowlist documented, initial 11-tool MCP surface).
+- **Agent credentials:** Keep existing `gh` authentication during private development; migrate to a repository-scoped fine-grained PAT or GitHub App as an M8 pre-public gate.
+- **Repository protections:** Two-ruleset `main` split (`main-required-pr-and-ci` + `main-maintainer-review`), `dependabot_security_updates`, `delete_branch_on_merge`, and `has_wiki: false` authorized and applied.
+- **Disposable `DESIGN_V2` Stitch project:** Authorized for live official MCP capability checks, manual v0.4.0 regression, README screenshots, POC A, and POC B (keep the project identifier out of Git).
