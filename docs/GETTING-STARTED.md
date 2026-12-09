@@ -101,6 +101,17 @@ Reload your coding agent and test a safe dry-run first:
 - *"Prepare a prompt referencing `@0001` on my Stitch project without submitting."*
 - *"Submit a prompt to create a light-mode variant of `@0001`, wait for completion, and reconcile it with official Stitch MCP `list_screens`."*
 
+## Updating
+
+Check for newer CLI/gateway versions or apply an update in one step (preserves SQLite state, agent tokens, and browser pairings):
+
+```bash
+stitch-orchestrator update          # dry-run check against npm
+stitch-orchestrator update --apply  # installs @stitch-orchestrator/cli@latest and restarts the gateway
+```
+
+`stitch-orchestrator doctor` also displays a non-blocking update notice whenever a newer CLI version is published (disable with `--no-update-check` or `STITCH_ORCHESTRATOR_NO_UPDATE_CHECK=1`).
+
 ## Troubleshooting
 
 - **`EDITOR_UNAVAILABLE` right after installing/reloading the extension:** Refresh the already-open Stitch tab once (`Ctrl+R` / `Cmd+R`) so Chrome injects the `document_start` editor bridge.
