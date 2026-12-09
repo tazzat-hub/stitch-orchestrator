@@ -43,7 +43,7 @@ Add lock endpoints as necessary. HTTP error mappings: authentication 401/403, va
 
 ## Job request
 
-Required: projectId (string), prompt (string, size bounded), idempotencyKey (opaque scoped to authenticated caller), mode (prepare or submit), missingReferencePolicy (strict default for agents; literal-review; literal-allow-submit explicit), openIfMissing (boolean), deadlineMs (bounded). Optional browserSessionId, tabId hint, expected inventory/draft revision and reservation token. User-authorized scope and explicit auto-submit required; no implicit Send. The same idempotency key and canonical request hash return the same job; a different payload conflicts. The client persists the key before sending the request. If the HTTP response is lost, query or retry with that key, never a new one.
+Required: projectId (string), prompt (string, size bounded), idempotencyKey (opaque scoped to authenticated caller), mode (prepare or submit), missingReferencePolicy (`strict` default for agents; `keep-literal` for review; `send-literal` explicit), openIfMissing (boolean), deadlineMs (bounded). Optional browserSessionId, tabId hint, expected inventory/draft revision and reservation token. User-authorized scope and explicit auto-submit required; no implicit Send. The same idempotency key and canonical request hash return the same job; a different payload conflicts. The client persists the key before sending the request. If the HTTP response is lost, query or retry with that key, never a new one.
 
 ## Job response
 
@@ -62,6 +62,6 @@ Versioned envelopes: protocolVersion, messageId, sessionId, command/jobId, seque
 
 ## Native references
 
-Match unique four-digit `@NNNN` label prefixes exactly. No fuzzy matching. Verify actual native chip resource IDs and final ordered occurrences including repetitions and multiline text. Test whether title references are implemented before advertising. Distinguish missing from ambiguous references. Ambiguity and verification failures always block. Literal skip only via explicit policy, default review before Send; strict for agent workflows. Protect existing drafts, attachments and user changes; no silent clear. Use exact project/frame/editor binding and validate immediately before send. Do not creatively rewrite prompts.
+Match unique four-digit `@NNNN` label prefixes or exact `@{Exact screen title}` references (both implemented in v0.4.0 `core.js`). No fuzzy matching. Verify actual native chip resource IDs and final ordered occurrences including repetitions and multiline text. Distinguish missing from ambiguous references. Ambiguity and verification failures always block. Literal skip only via explicit policy (`keep-literal` holds auto-submit for review; `strict` default for agent workflows; `send-literal` requires explicit authorization). Protect existing drafts, attachments and user changes; no silent clear. Use exact project/frame/editor binding and validate immediately before send. Do not creatively rewrite prompts.
 
 See RECOVERY.md and packages/protocol/error-catalog.json for error contract. All names and schemas are proposed until implementation and compatibility tests.
