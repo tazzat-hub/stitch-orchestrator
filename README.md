@@ -29,7 +29,7 @@ See the full [Getting Started guide](docs/GETTING-STARTED.md) for npm/source ins
 
 1. **Start the shared local gateway** (one persistent daemon for all agents):
    ```bash
-   stitch-orchestrator start          # after npm install -g @tazzat/stitch-orchestrator-cli (or node apps/cli/dist/bin.js start)
+   stitch-orchestrator start          # after npm install -g @stitch-orchestrator/cli (or node apps/cli/dist/bin.js start)
    ```
 2. **Pair the Chrome extension once:** Load the unpacked extension ZIP from GitHub Releases (or `apps/extension/`), open **Local gateway & pairing** in the popup, click **1-click connect (localhost)**, and click **Approve pairing** in the auto-unlocked dashboard (`http://127.0.0.1:47831/`).
 3. **Connect your coding agents automatically:**

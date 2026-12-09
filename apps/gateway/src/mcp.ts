@@ -8,7 +8,7 @@ import {
   PROJECT_ID_RE,
   PROTOCOL_VERSION,
   createStructuredError
-} from '@tazzat/stitch-orchestrator-protocol';
+} from '@stitch-orchestrator/protocol';
 import type { CredentialRecord, GatewayStore } from './store.js';
 import type { ExtensionWsHub } from './ws-hub.js';
 import type { JobEngine } from './job-engine.js';

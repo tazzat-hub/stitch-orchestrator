@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import type { IncomingHttpHeaders } from 'node:http';
-import { createStructuredError } from '@tazzat/stitch-orchestrator-protocol';
+import { createStructuredError } from '@stitch-orchestrator/protocol';
 import type { CredentialKind, CredentialRecord, GatewayStore } from './store.js';
 
 export function hashSafeCompare(a: string, b: string): boolean {

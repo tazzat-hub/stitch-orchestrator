@@ -1,4 +1,4 @@
-# CLI (`@tazzat/stitch-orchestrator-cli`)
+# CLI (`@stitch-orchestrator/cli`)
 
 Deterministic local CLI for daemon lifecycle, pairing, offline diagnostics, and idempotent client HTTP MCP registration.
 

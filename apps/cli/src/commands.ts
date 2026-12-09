@@ -1,8 +1,8 @@
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, openSync, readFileSync, unlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { DEFAULT_GATEWAY_HOST, DEFAULT_GATEWAY_PORT } from '@tazzat/stitch-orchestrator-protocol';
-import { GATEWAY_SERVICE_ID, resolveAppPaths } from '@tazzat/stitch-orchestrator-gateway';
+import { DEFAULT_GATEWAY_HOST, DEFAULT_GATEWAY_PORT } from '@stitch-orchestrator/protocol';
+import { GATEWAY_SERVICE_ID, resolveAppPaths } from '@stitch-orchestrator/gateway';
 import { applyHttpMcpRegistration, detectAllClients, type SupportedClient } from './client-config.js';
 import { readRuntimeState, runDoctor } from './doctor.js';
 
@@ -51,7 +51,7 @@ export async function startGatewayDaemon(ctx: CliContext = {}): Promise<{ ok: bo
   }
 
   mkdirSync(paths.dataDir, { recursive: true });
-  const gatewayBin = require.resolve('@tazzat/stitch-orchestrator-gateway/dist/bin.js');
+  const gatewayBin = require.resolve('@stitch-orchestrator/gateway/dist/bin.js');
   const outFd = openSync(paths.logPath, 'a');
   const child = spawn(process.execPath, [gatewayBin], {
     detached: true,
