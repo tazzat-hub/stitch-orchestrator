@@ -23,13 +23,25 @@ Alpha (private pre-release). Implemented and verified with **81 automated tests*
 
 Remaining pre-public gates are tracked in [M8 release readiness](docs/RELEASE-READINESS.md) (sanitized live README screenshots, repo-scoped agent credentials, live client plugin install verification, and public-only GitHub security toggles).
 
-## Workflow
+## Quickstart
 
-1. Start one shared local gateway (`stitch-orchestrator start`, serving `http://127.0.0.1:47831/mcp`).
-2. Load the Chrome extension from `apps/extension/` (or a verified release ZIP), click **1-click connect (localhost)**, and approve once in the auto-unlocked local dashboard (`http://127.0.0.1:47831/`).
-3. Register the HTTP MCP endpoint in Claude Code, Codex, or Antigravity (`stitch-orchestrator init` for dry-run preview, `--apply` to write with timestamped backups while preserving existing official Stitch MCP credentials).
-4. Run read-only diagnostics (`stitch-orchestrator doctor` or `doctor_run`).
-5. Use the official Stitch MCP for supported inventory, metadata, and asset operations; route unsupported `DESIGN_V2` generation/editing to the browser gateway before dispatch, wait for bounded completion events (`browser_wait_for_generation`), and reconcile results against official `list_screens`.
+See the full [Getting Started guide](docs/GETTING-STARTED.md) for npm/source install, 1-click Chrome pairing, marketplace plugin installation, and troubleshooting.
+
+1. **Start the shared local gateway** (one persistent daemon for all agents):
+   ```bash
+   stitch-orchestrator start          # after npm install -g @stitch-orchestrator/cli (or node apps/cli/dist/bin.js start)
+   ```
+2. **Pair the Chrome extension once:** Load the unpacked extension ZIP from GitHub Releases (or `apps/extension/`), open **Local gateway & pairing** in the popup, click **1-click connect (localhost)**, and click **Approve pairing** in the auto-unlocked dashboard (`http://127.0.0.1:47831/`).
+3. **Connect your coding agents automatically:**
+   ```bash
+   stitch-orchestrator init           # dry-run preview
+   stitch-orchestrator init --apply   # writes HTTP MCP URL + local bearer auth with timestamped backups
+   ```
+4. **Install orchestration skills via Marketplace (no ZIP download needed once public):**
+   - **Claude Code:** `/plugin marketplace add Tazzat-Lab/stitch-orchestrator` -> `/plugin install stitch-orchestrator@tazzat-lab-stitch-orchestrator`
+   - **Antigravity:** `agy plugin install https://github.com/Tazzat-Lab/stitch-orchestrator/tree/main/plugins/antigravity`
+   - **Codex:** `npx codex-marketplace add Tazzat-Lab/stitch-orchestrator --plugins`
+5. **Verify:** Run `stitch-orchestrator doctor` (or `doctor_run` over MCP). Use official Stitch MCP for inventory/metadata/downloads and route unsupported `DESIGN_V2` generation/editing to Stitch Orchestrator before dispatch.
 
 The extension popup is for manual prompt preparation and local controls. Agents use Streamable HTTP MCP; neither popup nor dashboard needs to be open. Browser-backed execution requires an available authenticated Chrome session, and remote execution is opt-in.
 

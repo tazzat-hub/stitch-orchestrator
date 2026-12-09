@@ -1,0 +1,20 @@
+{
+  "name": "tazzat-lab-stitch-orchestrator",
+  "interface": {
+    "displayName": "Stitch Orchestrator"
+  },
+  "plugins": [
+    {
+      "name": "stitch-orchestrator",
+      "source": {
+        "source": "local",
+        "path": "./plugins/codex"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

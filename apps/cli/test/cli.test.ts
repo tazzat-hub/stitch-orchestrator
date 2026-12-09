@@ -10,6 +10,7 @@ import {
   detectAllClients,
   listJobs,
   runDoctor,
+  runInit,
   startGatewayDaemon,
   unpairAllBrowsers
 } from '../src/index.js';
@@ -162,5 +163,36 @@ describe('@stitch-orchestrator/cli (M4)', () => {
     expect(report.nextActions.some(a => a.includes('STITCH_ORCHESTRATOR_PORT'))).toBe(true);
 
     await expect(startGatewayDaemon({ dataDir: dir, homeDir: dir, gatewayUrl: url })).rejects.toThrow(/occupied by another service/i);
+  });
+
+  it('runInit auto-wires local gateway bearer token into client configs while redacting preview output', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'stitch-cli-init-'));
+    cleanups.push(() => rmSync(home, { recursive: true, force: true }));
+
+    const gw = createGateway({ port: 0, dbPath: ':memory:' });
+    const started = await gw.start();
+    cleanups.push(() => gw.stop());
+
+    const res = await runInit({
+      dataDir: home,
+      homeDir: home,
+      gatewayUrl: started.url,
+      token: gw.agentToken!,
+      clients: ['claude-code', 'codex', 'antigravity'],
+      apply: true,
+      startDaemon: false
+    });
+
+    expect(res.authMode).toBe('local-bearer-token');
+    for (const plan of res.plans) {
+      expect(plan.preview).not.toContain(gw.agentToken!);
+      expect(plan.preview).toContain('<REDACTED_TOKEN>');
+    }
+    const claudeCfg = JSON.parse(readFileSync(join(home, '.claude.json'), 'utf8'));
+    expect(claudeCfg.mcpServers['stitch-orchestrator'].headers.Authorization).toBe(`Bearer ${gw.agentToken}`);
+    const agyCfg = JSON.parse(readFileSync(join(home, '.gemini', 'config', 'mcp_config.json'), 'utf8'));
+    expect(agyCfg.mcpServers['stitch-orchestrator'].headers.Authorization).toBe(`Bearer ${gw.agentToken}`);
+    const codexCfg = readFileSync(join(home, '.codex', 'config.toml'), 'utf8');
+    expect(codexCfg).toContain(`Bearer ${gw.agentToken}`);
   });
 });

@@ -1,7 +1,14 @@
 {
   "mcpServers": {
-    "stitch-orchestrator": {
+    "gw": {
       "url": "http://127.0.0.1:47831/mcp",
+      "variables": [
+        {
+          "name": "STITCH_ORCHESTRATOR_TOKEN",
+          "description": "Local gateway bearer token from runtime-state.json (never paste into chat).",
+          "sensitive": true
+        }
+      ],
       "headers": {
         "Authorization": "Bearer ${STITCH_ORCHESTRATOR_TOKEN}"
       }

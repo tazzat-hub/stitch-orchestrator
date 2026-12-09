@@ -1,0 +1,24 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "tazzat-lab-stitch-orchestrator",
+  "description": "Browser-backed Streamable HTTP MCP bridge and orchestration-only skills for Google Stitch.",
+  "owner": {
+    "name": "Tazzat Lab",
+    "url": "https://github.com/Tazzat-Lab/stitch-orchestrator"
+  },
+  "plugins": [
+    {
+      "name": "stitch-orchestrator",
+      "source": "./plugins/claude-code",
+      "description": "Streamable HTTP MCP configuration and orchestration-only skills for Google Stitch.",
+      "version": "0.1.0-alpha.1",
+      "license": "Apache-2.0",
+      "keywords": [
+        "stitch",
+        "mcp",
+        "orchestration",
+        "chrome-extension"
+      ]
+    }
+  ]
+}

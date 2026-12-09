@@ -1,0 +1,24 @@
+{
+  "name": "stitch-orchestrator",
+  "version": "0.1.0-alpha.1",
+  "description": "Browser-backed Streamable HTTP MCP bridge and orchestration-only skills for Google Stitch.",
+  "author": {
+    "name": "Tazzat Lab",
+    "url": "https://github.com/Tazzat-Lab/stitch-orchestrator"
+  },
+  "homepage": "https://github.com/Tazzat-Lab/stitch-orchestrator",
+  "repository": "https://github.com/Tazzat-Lab/stitch-orchestrator",
+  "license": "Apache-2.0",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Stitch Orchestrator",
+    "shortDescription": "Browser-backed HTTP MCP orchestration bridge for Google Stitch",
+    "developerName": "Tazzat Lab",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ]
+  }
+}
