@@ -1,4 +1,4 @@
-# Gateway (`@stitch-orchestrator/gateway`)
+# Gateway (`@tazzat/stitch-orchestrator-gateway`)
 
 Local Node.js 24 LTS daemon serving Streamable HTTP MCP (`/mcp`), REST (`/api/v1/*`), replayable SSE (`/api/v1/events`), authenticated extension WebSocket (`/ws`), durable `node:sqlite` WAL storage, cooperative project reservations, and an optional local operational dashboard (`/`).
 
@@ -7,9 +7,9 @@ No stdio transport. Loopback (`127.0.0.1:47831`) by default with Host (anti-DNS-
 ## Commands
 
 ```bash
-pnpm --filter @stitch-orchestrator/gateway build
-pnpm --filter @stitch-orchestrator/gateway test
-pnpm --filter @stitch-orchestrator/gateway bench
+pnpm --filter @tazzat/stitch-orchestrator-gateway build
+pnpm --filter @tazzat/stitch-orchestrator-gateway test
+pnpm --filter @tazzat/stitch-orchestrator-gateway bench
 ```
 
 Start directly or through the CLI (`stitch-orchestrator start`):

@@ -1,5 +1,5 @@
 {
-  "name": "@stitch-orchestrator/gateway",
+  "name": "@tazzat/stitch-orchestrator-gateway",
   "version": "0.1.0-alpha.1",
   "private": false,
   "type": "module",
@@ -38,7 +38,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.17.4",
-    "@stitch-orchestrator/protocol": "workspace:*",
+    "@tazzat/stitch-orchestrator-protocol": "workspace:*",
     "fastify": "^5.4.0",
     "ws": "^8.18.3",
     "zod": "^4.6.7"

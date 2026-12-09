@@ -68,4 +68,4 @@ Because GitHub restricts several native controls on private repositories without
   - Merge is blocked without passing required checks and CODEOWNERS approval.
   - Fork workflow runs have read-only `GITHUB_TOKEN` and zero secrets.
 - [ ] Run clean install checks of `plugins/claude-code`, `plugins/codex`, and `plugins/antigravity` in live client sessions.
-- [ ] Confirm npm package namespace ownership (`@stitch-orchestrator/*`) before enabling any npm publish workflow.
+- [ ] Confirm npm package namespace ownership (`@tazzat/stitch-orchestrator-*`) before enabling any npm publish workflow.

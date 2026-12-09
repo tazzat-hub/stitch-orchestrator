@@ -8,7 +8,7 @@ import {
   createStructuredError,
   httpStatusForError,
   type JobEventRecord
-} from '@stitch-orchestrator/protocol';
+} from '@tazzat/stitch-orchestrator-protocol';
 import { renderDashboardHtml } from './dashboard.js';
 import { JobEngine } from './job-engine.js';
 import { handleStreamableHttpMcp } from './mcp.js';
