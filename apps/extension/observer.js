@@ -4,10 +4,12 @@
   const COMPOSER = '[data-testid="agent-ia-composer"]';
   const EDITOR = '[data-testid="agent-prompt-input"] .tiptap.ProseMirror[contenteditable="true"]';
   const CHIP = '[data-mention-chip]';
-  const STOP_BUTTON_RE = /\b(stop|cancel)\b/i;
+  const NODE_ID_RE = /\b(node_\d+)\b/g;
+  const STOP_BUTTON_RE = /\b(stop|cancel|abort|pause)\b/i;
   const QUOTA_RE = /\b(quota|rate limit|limit reached|usage limit|too many requests)\b/i;
   const ERROR_RE = /\b(something went wrong|generation failed|failed to generate|unable to generate|try again later)\b/i;
   const CLARIFYING_RE = /\basked\s+\d+\s+questions?\b/i;
+  const VIEW_SCREENS_RE = /\b\d+\s+screens?\b/i;
 
   function isVisible(el) {
     return !!(el && el.isConnected && el.getClientRects && el.getClientRects().length > 0 &&
@@ -16,26 +18,39 @@
 
   function collectNodeIds(doc) {
     const ids = new Set();
+    // 1. Native mention chips in chat history
     for (const el of doc.querySelectorAll(CHIP)) {
+      if (el.closest?.(COMPOSER)) continue;
       const id = el.dataset?.mentionChip || el.getAttribute?.('data-mention-chip');
       if (id && /^node_\d+$/.test(id)) ids.add(id);
+    }
+    // 2. Canvas/screen DOM attributes carrying node_<digits> (excluding mention dropdown options)
+    for (const el of doc.querySelectorAll('[data-node-id], [data-screen-id], [id*="node_"]')) {
+      if (el.closest?.('[role="listbox"]') || el.closest?.(COMPOSER)) continue;
+      for (const raw of [el.getAttribute?.('data-node-id'), el.getAttribute?.('data-screen-id'), el.id]) {
+        if (!raw) continue;
+        for (const m of String(raw).matchAll(NODE_ID_RE)) {
+          if (m[1]) ids.add(m[1]);
+        }
+      }
     }
     return [...ids].sort();
   }
 
-  function findStopButtons(doc) {
-    const composer = doc.querySelector(COMPOSER) || doc;
-    return [...composer.querySelectorAll('button')].filter(btn => {
-      if (!isVisible(btn)) return false;
-      const label = (btn.getAttribute?.('aria-label') || btn.textContent || '').trim();
-      return STOP_BUTTON_RE.test(label);
-    });
-  }
-
-  function findSendButtons(doc) {
+  function inspectComposerButtons(doc) {
     const composer = doc.querySelector(COMPOSER);
-    if (!composer) return [];
-    return [...composer.querySelectorAll('button[aria-label="Send"]')].filter(isVisible);
+    if (!composer) return { labels: [], stopVisible: false, sendButtons: [] };
+    const buttons = [...composer.querySelectorAll('button')].filter(isVisible);
+    const labels = [];
+    let stopVisible = false;
+    const sendButtons = [];
+    for (const btn of buttons) {
+      const label = (btn.getAttribute?.('aria-label') || btn.textContent || '').trim();
+      if (label && label.length <= 60) labels.push(label);
+      if (label === 'Send') sendButtons.push(btn);
+      if (STOP_BUTTON_RE.test(label)) stopVisible = true;
+    }
+    return { labels, stopVisible, sendButtons };
   }
 
   function detectAlertSignals(doc) {
@@ -54,28 +69,31 @@
     return { quotaDetected, errorDetected };
   }
 
-  function detectClarifyingQuestions(doc) {
-    // Matches Stitch DESIGN_V2 interactive clarifying turns (e.g. "Asked 2 questions").
+  function detectChatSignals(doc) {
+    // Detect DESIGN_V2 clarifying turns ("Asked 2 questions") and screen summary cards ("2 Screens ... View")
+    let clarifyingQuestions = false;
+    let screenCardCount = 0;
     const containers = [...doc.querySelectorAll('[role="region"], article, section, button, div')];
     for (const el of containers) {
       if (!isVisible(el) || el.closest?.(COMPOSER)) continue;
-      if (el.children && el.children.length > 3) continue;
+      if (el.children && el.children.length > 4) continue;
       const text = (el.textContent || '').trim();
-      if (text.length > 0 && text.length < 80 && CLARIFYING_RE.test(text)) {
-        return true;
-      }
+      if (!text || text.length > 100) continue;
+      if (CLARIFYING_RE.test(text)) clarifyingQuestions = true;
+      if (VIEW_SCREENS_RE.test(text)) screenCardCount++;
     }
-    return false;
+    return { clarifyingQuestions, screenCardCount };
   }
 
   function snapshot(doc = document) {
     const editor = [...doc.querySelectorAll(EDITOR)].find(isVisible) || null;
     const editorEmpty = editor ? !(editor.textContent || '').trim() && editor.querySelectorAll(CHIP).length === 0 : null;
-    const sendButtons = findSendButtons(doc);
-    const stopButtons = findStopButtons(doc);
-    const busyNodes = [...doc.querySelectorAll('[aria-busy="true"], [role="progressbar"]')].filter(isVisible);
+    const composerBtns = inspectComposerButtons(doc);
+    const busyNodes = [...doc.querySelectorAll('[aria-busy="true"], [role="progressbar"], .animate-spin, .animate-pulse')].filter(
+      el => isVisible(el) && !el.closest?.(COMPOSER)
+    );
     const alerts = detectAlertSignals(doc);
-    const clarifyingQuestions = detectClarifyingQuestions(doc);
+    const chat = detectChatSignals(doc);
     const nodeIds = collectNodeIds(doc);
     const url = typeof location !== 'undefined' ? location.origin + location.pathname : '';
     const hidden = typeof doc.hidden === 'boolean' ? doc.hidden : false;
@@ -86,13 +104,17 @@
       hidden,
       editorPresent: !!editor,
       editorEmpty,
-      sendButtonCount: sendButtons.length,
-      sendDisabled: sendButtons.length === 1 ? !!(sendButtons[0].disabled || sendButtons[0].getAttribute?.('aria-disabled') === 'true') : null,
-      stopVisible: stopButtons.length > 0,
+      sendButtonCount: composerBtns.sendButtons.length,
+      sendDisabled: composerBtns.sendButtons.length === 1
+        ? !!(composerBtns.sendButtons[0].disabled || composerBtns.sendButtons[0].getAttribute?.('aria-disabled') === 'true')
+        : null,
+      composerButtonLabels: composerBtns.labels,
+      stopVisible: composerBtns.stopVisible,
       busyVisible: busyNodes.length > 0,
       quotaDetected: alerts.quotaDetected,
       errorDetected: alerts.errorDetected,
-      clarifyingQuestions,
+      clarifyingQuestions: chat.clarifyingQuestions,
+      screenCardCount: chat.screenCardCount,
       nodeIds,
       nodeCount: nodeIds.length
     };
@@ -116,8 +138,9 @@
 
     const baseSet = new Set(baseline.nodeIds || []);
     const newNodeIds = (current.nodeIds || []).filter(id => !baseSet.has(id));
+    const screenCardAdded = (current.screenCardCount || 0) > (baseline.screenCardCount || 0);
     const isRunning = current.stopVisible || current.busyVisible;
-    const accepted = !!(history.accepted || (baseline.editorEmpty === false && current.editorEmpty === true) || isRunning || newNodeIds.length > 0);
+    const accepted = !!(history.accepted || (baseline.editorEmpty === false && current.editorEmpty === true) || isRunning || newNodeIds.length > 0 || screenCardAdded);
     const sawRunning = !!(history.sawRunning || isRunning);
 
     if (isRunning) {
@@ -127,7 +150,7 @@
         accepted: true,
         sawRunning: true,
         newNodeIds,
-        reason: current.stopVisible ? 'Stop/cancel control active.' : 'Busy indicator active.'
+        reason: current.stopVisible ? 'Stop/cancel control active.' : 'Busy/spinner indicator active.'
       };
     }
 
@@ -144,7 +167,7 @@
     }
 
     if (sawRunning && !isRunning) {
-      if (newNodeIds.length > 0) {
+      if (newNodeIds.length > 0 || screenCardAdded) {
         return {
           state: 'reconciling',
           outcomeKind: 'screens_observed',
@@ -166,7 +189,7 @@
       };
     }
 
-    if (accepted && newNodeIds.length > 0) {
+    if (accepted && (newNodeIds.length > 0 || screenCardAdded)) {
       return {
         state: 'reconciling',
         outcomeKind: 'screens_observed',
@@ -174,7 +197,7 @@
         accepted: true,
         sawRunning,
         newNodeIds,
-        reason: `New screen node(s) appeared after Send; reconcile with official MCP inventory.`
+        reason: `New screen output appeared after Send (${newNodeIds.length} node IDs); reconcile with official MCP inventory.`
       };
     }
 
@@ -185,7 +208,7 @@
         accepted,
         sawRunning,
         newNodeIds,
-        reason: 'Target tab is hidden; DOM updates may be throttled.'
+        reason: 'Target tab is hidden; Stitch DOM updates may be throttled until tab is visible or reconciled via official MCP.'
       };
     }
 
@@ -196,7 +219,7 @@
       sawRunning,
       newNodeIds,
       reason: accepted
-        ? 'Editor cleared after Send; awaiting generation signal or inventory change.'
+        ? 'Prompt sent; awaiting generation signal or inventory change.'
         : 'No acceptance or generation signal observed yet.'
     };
   }

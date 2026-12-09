@@ -168,10 +168,10 @@ export function createMcpServerForCaller(deps: {
   // 6. browser_wait_for_generation
   server.tool(
     'browser_wait_for_generation',
-    'Bounded wait for a job to reach a terminal state. Never polls indefinitely; returns current job state and timedOut=true on deadline expiry.',
+    'Bounded wait for a job to reach reconciling or terminal state. Capped at 45s to stay safely under MCP clients default 60s request timeout; call again if timedOut=true.',
     {
       jobId: z.string().min(1),
-      timeoutMs: z.number().int().min(100).max(300000).default(30000)
+      timeoutMs: z.number().int().min(100).max(45000).default(25000)
     },
     async ({ jobId, timeoutMs }) => {
       const res = await engine.waitForJob(jobId, timeoutMs);

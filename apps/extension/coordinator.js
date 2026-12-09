@@ -400,7 +400,7 @@
       if (!observer?.classifyTransition || !baselineObs) return;
       stopObservationLoop(job.jobId);
       const deadline = now() + Math.max(5000, Math.min(600000, deadlineMs));
-      let history = { accepted: false, sawRunning: false };
+      let history = { accepted: true, sawRunning: false };
       let lastState = job.state;
       let settledPolls = 0;
       let inFlight = false;
