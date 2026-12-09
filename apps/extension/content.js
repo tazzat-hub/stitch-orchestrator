@@ -213,6 +213,7 @@
       reply({name:titles.length===1?titles[0].textContent.trim():null});return;
     }
     if(msg.stitch==='probe'){reply({count:editors().length,url:location.origin+location.pathname,active:!!run?.active});return;}
+    if(msg.stitch==='observeSnapshot'){reply(globalThis.StitchObserver?globalThis.StitchObserver.snapshot(document):null);return;}
     if(msg.stitch==='status'){reply({active:!!run?.active,events:run?.events||[]});return;}
     if(msg.stitch==='cancel'){if(run)run.cancelled=true;reply({ok:true});return;}
     if(['clear','prepare'].includes(msg.stitch)&&msg.projectPath&&location.pathname.replace(/\/$/,'')!==msg.projectPath){reply({ok:false,error:'Target frame changed projects. No operation performed.'});return;}
