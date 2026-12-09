@@ -435,4 +435,128 @@ describe('Gateway M3: Streamable HTTP MCP, durable jobs, security, and fault inj
     expect(waitBody.job.observedNodeIds).toEqual(['node_2002']);
     expect(extWs).not.toBeNull();
   });
+
+  it('exposes service identity on /health, auto-unlocks loopback dashboard safely, and completes 1-click pairing', async () => {
+    const gw = createGateway({ port: 0, dbPath: ':memory:' });
+    const started = await gw.start();
+    cleanup.push(() => gw.stop());
+
+    // 1. /health reports explicit service identity
+    const health = await fetch(`${started.url}/health`).then(r => r.json()) as { ok: boolean; service: string };
+    expect(health.ok).toBe(true);
+    expect(health.service).toBe('stitch-orchestrator');
+
+    // 2. Loopback GET / sets HttpOnly SameSite=Strict cookie + CSRF token
+    const dashRes = await fetch(`${started.url}/`, { headers: { 'Sec-Fetch-Site': 'none' } });
+    expect(dashRes.status).toBe(200);
+    const setCookie = dashRes.headers.get('set-cookie') || '';
+    expect(setCookie).toContain('stitch_dash_session=');
+    expect(setCookie).toContain('HttpOnly');
+    expect(setCookie).toContain('SameSite=Strict');
+    const cookiePair = setCookie.split(';')[0]!;
+    const dashHtml = await dashRes.text();
+    const csrfMatch = /<meta name="stitch-csrf" content="([^"]+)"/.exec(dashHtml);
+    expect(csrfMatch?.[1]).toBeTruthy();
+    const csrfToken = csrfMatch![1]!;
+
+    // 3. Same-origin GET with cookie succeeds; cross-site Sec-Fetch-Site is blocked (403)
+    const okJobs = await fetch(`${started.url}/api/v1/jobs`, {
+      headers: { Cookie: cookiePair, 'Sec-Fetch-Site': 'same-origin' }
+    });
+    expect(okJobs.status).toBe(200);
+
+    const badSite = await fetch(`${started.url}/api/v1/jobs`, {
+      headers: { Cookie: cookiePair, 'Sec-Fetch-Site': 'cross-site' }
+    });
+    expect(badSite.status).toBe(403);
+
+    // 4. Cookie-authenticated POST requires X-Stitch-CSRF
+    const noCsrf = await fetch(`${started.url}/api/v1/pairing/code`, {
+      method: 'POST',
+      headers: { Cookie: cookiePair, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' },
+      body: '{}'
+    });
+    expect(noCsrf.status).toBe(403);
+
+    const withCsrf = await fetch(`${started.url}/api/v1/pairing/code`, {
+      method: 'POST',
+      headers: {
+        Cookie: cookiePair,
+        'Sec-Fetch-Site': 'same-origin',
+        'X-Stitch-CSRF': csrfToken,
+        'Content-Type': 'application/json'
+      },
+      body: '{}'
+    });
+    expect(withCsrf.status).toBe(200);
+
+    // 5. 1-click pairing rejects non-extension origin
+    const badReq = await fetch(`${started.url}/api/v1/pairing/request`, {
+      method: 'POST',
+      headers: { Origin: 'https://evil.example', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ extensionVersion: '0.5.0' })
+    });
+    expect(badReq.status).toBe(403);
+
+    // 6. Verified chrome-extension origin creates pending request, polls, approves via dashboard, receives token ONCE
+    const extOrigin = 'chrome-extension://bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+    const reqRes = await fetch(`${started.url}/api/v1/pairing/request`, {
+      method: 'POST',
+      headers: { Origin: extOrigin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ extensionVersion: '0.5.0' })
+    });
+    expect(reqRes.status).toBe(201);
+    expect(reqRes.headers.get('access-control-allow-origin')).toBe(extOrigin);
+    const reqBody = await reqRes.json() as { requestId: string; pollToken: string; approveUrl: string };
+    expect(reqBody.approveUrl).toContain(`/?approve=${reqBody.requestId}`);
+
+    // Wrong poll token => 401
+    const badPoll = await fetch(`${started.url}/api/v1/pairing/request/${reqBody.requestId}`, {
+      headers: { Origin: extOrigin, 'X-Pairing-Poll-Token': 'wrong' }
+    });
+    expect(badPoll.status).toBe(401);
+
+    // Pending before approval
+    const pendPoll = await fetch(`${started.url}/api/v1/pairing/request/${reqBody.requestId}`, {
+      headers: { Origin: extOrigin, 'X-Pairing-Poll-Token': reqBody.pollToken }
+    }).then(r => r.json()) as { status: string };
+    expect(pendPoll.status).toBe('pending');
+
+    // Approve via dashboard cookie + CSRF (and confirm extension origin gets NO CORS header on approve)
+    const approveRes = await fetch(`${started.url}/api/v1/pairing/requests/${reqBody.requestId}/approve`, {
+      method: 'POST',
+      headers: {
+        Cookie: cookiePair,
+        'Sec-Fetch-Site': 'same-origin',
+        'X-Stitch-CSRF': csrfToken,
+        'Content-Type': 'application/json'
+      },
+      body: '{}'
+    });
+    expect(approveRes.status).toBe(200);
+    expect(approveRes.headers.get('access-control-allow-origin')).toBeNull();
+
+    // Poll receives token ONCE
+    const approvedPoll = await fetch(`${started.url}/api/v1/pairing/request/${reqBody.requestId}`, {
+      headers: { Origin: extOrigin, 'X-Pairing-Poll-Token': reqBody.pollToken }
+    }).then(r => r.json()) as { ok: boolean; status: string; token: string; browserSessionId: string };
+    expect(approvedPoll.ok).toBe(true);
+    expect(approvedPoll.status).toBe('approved');
+    expect(approvedPoll.token).toBeTruthy();
+    expect(approvedPoll.browserSessionId).toBeTruthy();
+
+    // Second poll cannot re-read the token
+    const secondPoll = await fetch(`${started.url}/api/v1/pairing/request/${reqBody.requestId}`, {
+      headers: { Origin: extOrigin, 'X-Pairing-Poll-Token': reqBody.pollToken }
+    });
+    expect(secondPoll.status).toBe(404);
+
+    // 7. LAN mode (allowLan: true) does NOT auto-issue loopback dashboard session cookie
+    const lanGw = createGateway({ port: 0, dbPath: ':memory:', allowLan: true });
+    const lanStarted = await lanGw.start();
+    cleanup.push(() => lanGw.stop());
+    const lanDash = await fetch(`${lanStarted.url}/`, { headers: { 'Sec-Fetch-Site': 'none' } });
+    expect(lanDash.status).toBe(200);
+    expect(lanDash.headers.get('set-cookie')).toBeNull();
+  });
 });

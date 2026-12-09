@@ -1,3 +1,4 @@
+import { createServer } from 'node:http';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,6 +10,7 @@ import {
   detectAllClients,
   listJobs,
   runDoctor,
+  startGatewayDaemon,
   unpairAllBrowsers
 } from '../src/index.js';
 
@@ -136,5 +138,29 @@ describe('@stitch-orchestrator/cli (M4)', () => {
     expect(claudeDet.officialStitchServers).toEqual(['StitchMCP']);
     expect(claudeDet.orchestratorServers).toEqual(['stitch-orchestrator']);
     expect(claudeDet.duplicateOrchestrator).toBe(false);
+  });
+
+  it('fails closed when another service occupies the configured gateway port', async () => {
+    const decoy = createServer((req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, service: 'unrelated-local-app' }));
+    });
+    await new Promise<void>(resolve => decoy.listen(0, '127.0.0.1', () => resolve()));
+    const addr = decoy.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+    cleanups.push(() => new Promise<void>(resolve => decoy.close(() => resolve())));
+
+    const dir = mkdtempSync(join(tmpdir(), 'stitch-cli-decoy-'));
+    cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
+
+    const url = `http://127.0.0.1:${port}`;
+    const report = await runDoctor({ dataDir: dir, homeDir: dir, gatewayUrl: url });
+    expect(report.ok).toBe(false);
+    expect(report.gateway.reachable).toBe(false);
+    expect(report.gateway.error?.code).toBe('GATEWAY_UNAVAILABLE');
+    expect(report.gateway.error?.message).toMatch(/occupied by another service/i);
+    expect(report.nextActions.some(a => a.includes('STITCH_ORCHESTRATOR_PORT'))).toBe(true);
+
+    await expect(startGatewayDaemon({ dataDir: dir, homeDir: dir, gatewayUrl: url })).rejects.toThrow(/occupied by another service/i);
   });
 });

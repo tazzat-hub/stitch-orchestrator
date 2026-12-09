@@ -1,3 +1,4 @@
+import { randomBytes, randomUUID } from 'node:crypto';
 import Fastify, { type FastifyInstance } from 'fastify';
 import {
   DEFAULT_GATEWAY_HOST,
@@ -11,11 +12,32 @@ import {
 import { renderDashboardHtml } from './dashboard.js';
 import { JobEngine } from './job-engine.js';
 import { handleStreamableHttpMcp } from './mcp.js';
-import { authenticateRequest, isAllowedOrigin, isLoopbackHostHeader, isProjectPermitted } from './security.js';
-import { GatewayStore } from './store.js';
+import {
+  authenticateRequest,
+  hashSafeCompare,
+  isAllowedOrigin,
+  isLoopbackHostHeader,
+  isProjectPermitted,
+  type DashboardSession
+} from './security.js';
+import { GatewayStore, hashSecret } from './store.js';
 import { ExtensionWsHub } from './ws-hub.js';
 
+export const GATEWAY_SERVICE_ID = 'stitch-orchestrator';
 export const GATEWAY_VERSION = '0.1.0-alpha.1';
+
+interface PendingPairingRequest {
+  requestId: string;
+  extensionId: string;
+  extensionVersion: string;
+  pollTokenHash: string;
+  status: 'pending' | 'approved' | 'rejected' | 'consumed';
+  createdAt: number;
+  expiresAt: number;
+  issuedToken?: string;
+  browserSessionId?: string;
+  credentialId?: string;
+}
 
 export interface GatewayOptions {
   host?: string;
@@ -44,6 +66,19 @@ export function createGateway(opts: GatewayOptions = {}): GatewayInstance {
   const allowLan = opts.allowLan ?? false;
   const store = new GatewayStore(opts.dbPath ?? ':memory:');
   store.recoverOnStartup();
+
+  const dashboardSessions = new Map<string, DashboardSession>();
+  const pendingPairings = new Map<string, PendingPairingRequest>();
+
+  const purgeExpired = () => {
+    const now = Date.now();
+    for (const [k, s] of dashboardSessions.entries()) {
+      if (s.expiresAt <= now) dashboardSessions.delete(k);
+    }
+    for (const [k, p] of pendingPairings.entries()) {
+      if (p.expiresAt <= now) pendingPairings.delete(k);
+    }
+  };
 
   let agentToken: string | null = null;
   if (opts.initialAgentToken) {
@@ -82,7 +117,11 @@ export function createGateway(opts: GatewayOptions = {}): GatewayInstance {
     bodyLimit: 256 * 1024
   });
 
-  const CHROME_EXT_ORIGIN_RE = /^chrome-extension:\/\/[a-p]{32}$/;
+  const CHROME_EXT_ORIGIN_RE = /^chrome-extension:\/\/([a-p]{32})$/;
+  const isExtPairingRoute = (pathname: string) =>
+    pathname === '/api/v1/pairing/exchange' ||
+    pathname === '/api/v1/pairing/request' ||
+    pathname.startsWith('/api/v1/pairing/request/');
 
   // Strict Host (anti-DNS-rebinding) + Origin (anti-CSRF) protection on every HTTP request
   app.addHook('onRequest', async (req, reply) => {
@@ -103,14 +142,14 @@ export function createGateway(opts: GatewayOptions = {}): GatewayInstance {
     reply.header('X-Frame-Options', 'DENY');
     reply.header('Referrer-Policy', 'no-referrer');
 
-    // Narrow CORS strictly for verified chrome-extension:// pairing exchange (never '*' and never other routes)
-    const pathname = (req.raw.url || '').split('?')[0];
-    if (pathname === '/api/v1/pairing/exchange' && origin && CHROME_EXT_ORIGIN_RE.test(origin)) {
+    // Narrow CORS strictly for verified chrome-extension:// pairing endpoints (never '*' and never other routes)
+    const pathname = (req.raw.url || '').split('?')[0] || '';
+    if (isExtPairingRoute(pathname) && origin && CHROME_EXT_ORIGIN_RE.test(origin)) {
       reply.header('Access-Control-Allow-Origin', origin);
       reply.header('Vary', 'Origin');
       if (req.method === 'OPTIONS') {
-        reply.header('Access-Control-Allow-Methods', 'POST, OPTIONS');
-        reply.header('Access-Control-Allow-Headers', 'Content-Type');
+        reply.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+        reply.header('Access-Control-Allow-Headers', 'Content-Type, X-Pairing-Poll-Token');
         reply.header('Access-Control-Allow-Private-Network', 'true');
         reply.header('Access-Control-Max-Age', '600');
         return reply.code(204).send();
@@ -118,17 +157,51 @@ export function createGateway(opts: GatewayOptions = {}): GatewayInstance {
     }
   });
 
-  // Optional local operational dashboard (HTML shell; data endpoints require auth)
-  app.get('/', async (_req, reply) => {
+  // Optional local operational dashboard:
+  // On loopback-only (!allowLan), auto-issues an HttpOnly SameSite=Strict session + CSRF token for
+  // direct/same-origin browser navigation (blocking cross-site embeds/fetches via Sec-Fetch-Site + X-Frame-Options).
+  app.get('/', async (req, reply) => {
+    purgeExpired();
+    let csrfToken: string | null = null;
+    const fetchSite = typeof req.headers['sec-fetch-site'] === 'string' ? req.headers['sec-fetch-site'].toLowerCase() : null;
+    const isCrossSite = fetchSite === 'cross-site' || fetchSite === 'same-site';
+
+    if (!allowLan && !isCrossSite) {
+      const sid = randomBytes(24).toString('base64url');
+      csrfToken = randomBytes(24).toString('base64url');
+      const now = Date.now();
+      dashboardSessions.set(sid, {
+        id: sid,
+        csrfToken,
+        createdAt: now,
+        expiresAt: now + 12 * 3600 * 1000,
+        credential: {
+          id: `dash_${sid.slice(0, 12)}`,
+          kind: 'dashboard',
+          label: 'Local loopback dashboard',
+          subjectId: 'dashboard_local',
+          scopes: ['*'],
+          projectScope: null,
+          createdAt: now,
+          expiresAt: now + 12 * 3600 * 1000,
+          revokedAt: null,
+          lastUsedAt: now
+        }
+      });
+      reply.header('Set-Cookie', `stitch_dash_session=${sid}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200`);
+    }
+
     reply
       .type('text/html; charset=utf-8')
+      .header('Cache-Control', 'no-store')
       .header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'")
-      .send(renderDashboardHtml(GATEWAY_VERSION));
+      .send(renderDashboardHtml(GATEWAY_VERSION, { loopbackAutoAuth: !allowLan && !!csrfToken, csrfToken }));
   });
 
-  // Minimal health check (non-sensitive operational liveness)
+  // Minimal health check with explicit service identity (prevents confusing another app on the same port)
   app.get('/health', async () => ({
     ok: true,
+    service: GATEWAY_SERVICE_ID,
     version: GATEWAY_VERSION,
     protocolVersion: PROTOCOL_VERSION,
     transport: 'streamable-http',
@@ -136,7 +209,7 @@ export function createGateway(opts: GatewayOptions = {}): GatewayInstance {
     uptimeSec: Math.floor(process.uptime())
   }));
 
-  // --- Pairing exchange (authenticates with expiring single-use pairing code) ---
+  // --- Manual pairing exchange (authenticates with expiring single-use pairing code) ---
   app.post('/api/v1/pairing/exchange', async (req, reply) => {
     const body = (req.body ?? {}) as Record<string, unknown>;
     const pairingCode = typeof body.pairingCode === 'string' ? body.pairingCode : '';
@@ -156,7 +229,84 @@ export function createGateway(opts: GatewayOptions = {}): GatewayInstance {
     });
   });
 
-  // --- Streamable HTTP MCP endpoint (/mcp — HTTP ONLY, no stdio) ---
+  // --- 1-click localhost pairing request (verified chrome-extension:// origin only, requires explicit dashboard/CLI approval) ---
+  app.post('/api/v1/pairing/request', async (req, reply) => {
+    purgeExpired();
+    if (allowLan) {
+      return reply.code(403).send({ error: createStructuredError('ACCESS_DENIED', '1-click pairing is only available on loopback; use a manual pairing code for LAN.') });
+    }
+    const origin = req.headers.origin || '';
+    const extMatch = CHROME_EXT_ORIGIN_RE.exec(origin);
+    if (!extMatch?.[1]) {
+      return reply.code(403).send({ error: createStructuredError('ACCESS_DENIED', '1-click pairing requests must originate from a verified chrome-extension:// origin.') });
+    }
+    if (pendingPairings.size >= 10) {
+      return reply.code(429).send({ error: createStructuredError('QUOTA_EXCEEDED', 'Too many pending pairing requests.') });
+    }
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const extensionVersion = typeof body.extensionVersion === 'string' ? body.extensionVersion.slice(0, 32) : 'unknown';
+    const requestId = `pair_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
+    const pollToken = randomBytes(24).toString('base64url');
+    const now = Date.now();
+    const expiresAt = now + 2 * 60 * 1000;
+
+    pendingPairings.set(requestId, {
+      requestId,
+      extensionId: extMatch[1],
+      extensionVersion,
+      pollTokenHash: hashSecret(pollToken),
+      status: 'pending',
+      createdAt: now,
+      expiresAt
+    });
+
+    const urlHost = host.includes(':') && !host.startsWith('[') ? `[${host}]` : host;
+    return reply.code(201).send({
+      ok: true,
+      requestId,
+      pollToken,
+      expiresAt,
+      approveUrl: `http://${urlHost}:${actualPort}/?approve=${encodeURIComponent(requestId)}`
+    });
+  });
+
+  // Poll 1-click pairing status (delivers issued token ONCE and clears it immediately)
+  app.get('/api/v1/pairing/request/:id', async (req, reply) => {
+    purgeExpired();
+    const { id } = req.params as { id: string };
+    const entry = pendingPairings.get(id);
+    if (!entry) {
+      return reply.code(404).send({ error: createStructuredError('PAIRING_REQUIRED', 'Pairing request expired or not found.') });
+    }
+    const pollHeader = typeof req.headers['x-pairing-poll-token'] === 'string' ? req.headers['x-pairing-poll-token'] : '';
+    if (!pollHeader || !hashSafeCompare(hashSecret(pollHeader), entry.pollTokenHash)) {
+      return reply.code(401).send({ error: createStructuredError('ACCESS_DENIED', 'Invalid pairing poll token.') });
+    }
+    if (entry.status === 'approved' && entry.issuedToken && entry.browserSessionId) {
+      const payload = {
+        ok: true,
+        status: 'approved',
+        browserSessionId: entry.browserSessionId,
+        credentialId: entry.credentialId,
+        token: entry.issuedToken
+      };
+      // One-time delivery: immediately wipe token from memory!
+      entry.issuedToken = undefined;
+      entry.status = 'consumed';
+      pendingPairings.delete(id);
+      return reply.code(200).send(payload);
+    }
+    if (entry.status === 'rejected') {
+      pendingPairings.delete(id);
+      return reply.code(200).send({ ok: false, status: 'rejected' });
+    }
+    if (entry.status === 'consumed') {
+      return reply.code(410).send({ error: createStructuredError('PAIRING_REQUIRED', 'Pairing credential already delivered.') });
+    }
+    return reply.code(200).send({ ok: true, status: 'pending', expiresAt: entry.expiresAt });
+  });
+
+  // --- Streamable HTTP MCP endpoint (/mcp — HTTP ONLY, Bearer agent token required) ---
   app.all('/mcp', async (req, reply) => {
     const auth = authenticateRequest(store, req.headers, req.raw.url, ['agent']);
     if (!auth.ok) {
@@ -172,8 +322,13 @@ export function createGateway(opts: GatewayOptions = {}): GatewayInstance {
   });
 
   // --- Authenticated REST API (/api/v1/*) ---
-  const requireAgent = (req: import('fastify').FastifyRequest, reply: import('fastify').FastifyReply) => {
-    const auth = authenticateRequest(store, req.headers, req.raw.url, ['agent', 'dashboard']);
+  const requireAgentOrDashboard = (req: import('fastify').FastifyRequest, reply: import('fastify').FastifyReply) => {
+    purgeExpired();
+    const auth = authenticateRequest(store, req.headers, req.raw.url, ['agent', 'dashboard'], {
+      method: req.method,
+      allowLoopbackSession: !allowLan,
+      dashboardSessions
+    });
     if (!auth.ok) {
       reply.code(auth.status).send({ error: auth.error });
       return null;
@@ -181,25 +336,72 @@ export function createGateway(opts: GatewayOptions = {}): GatewayInstance {
     return auth.credential;
   };
 
+  app.get('/api/v1/pairing/requests', async (req, reply) => {
+    if (!requireAgentOrDashboard(req, reply)) return;
+    purgeExpired();
+    return {
+      requests: [...pendingPairings.values()]
+        .filter(p => p.status === 'pending')
+        .map(p => ({
+          requestId: p.requestId,
+          extensionId: p.extensionId,
+          extensionVersion: p.extensionVersion,
+          createdAt: p.createdAt,
+          expiresAt: p.expiresAt
+        }))
+    };
+  });
+
+  app.post('/api/v1/pairing/requests/:id/approve', async (req, reply) => {
+    if (!requireAgentOrDashboard(req, reply)) return;
+    purgeExpired();
+    const { id } = req.params as { id: string };
+    const entry = pendingPairings.get(id);
+    if (!entry || entry.status !== 'pending') {
+      return reply.code(404).send({ error: createStructuredError('PAIRING_REQUIRED', 'Pending pairing request not found or expired.') });
+    }
+    const issued = store.issueCredential({
+      kind: 'browser',
+      label: `Chrome extension (${entry.extensionVersion}, ${entry.extensionId.slice(0, 8)}…)`,
+      scopes: ['browser']
+    });
+    entry.status = 'approved';
+    entry.issuedToken = issued.token;
+    entry.browserSessionId = issued.record.subjectId;
+    entry.credentialId = issued.record.id;
+    return { ok: true, requestId: id, browserSessionId: issued.record.subjectId, credentialId: issued.record.id };
+  });
+
+  app.post('/api/v1/pairing/requests/:id/reject', async (req, reply) => {
+    if (!requireAgentOrDashboard(req, reply)) return;
+    const { id } = req.params as { id: string };
+    const entry = pendingPairings.get(id);
+    if (!entry) {
+      return reply.code(404).send({ error: createStructuredError('PAIRING_REQUIRED', 'Pairing request not found.') });
+    }
+    entry.status = 'rejected';
+    return { ok: true, requestId: id, status: 'rejected' };
+  });
+
   app.post('/api/v1/pairing/code', async (req, reply) => {
-    if (!requireAgent(req, reply)) return;
+    if (!requireAgentOrDashboard(req, reply)) return;
     const body = (req.body ?? {}) as Record<string, unknown>;
     const ttlMs = typeof body.ttlMs === 'number' ? Math.max(30000, Math.min(900000, body.ttlMs)) : 300000;
     return store.createPairingCode(ttlMs);
   });
 
   app.get('/api/v1/sessions', async (req, reply) => {
-    if (!requireAgent(req, reply)) return;
+    if (!requireAgentOrDashboard(req, reply)) return;
     return { sessions: wsHub.listSessions() };
   });
 
   app.get('/api/v1/credentials', async (req, reply) => {
-    if (!requireAgent(req, reply)) return;
+    if (!requireAgentOrDashboard(req, reply)) return;
     return { credentials: store.listCredentials() };
   });
 
   app.post('/api/v1/credentials/:id/revoke', async (req, reply) => {
-    if (!requireAgent(req, reply)) return;
+    if (!requireAgentOrDashboard(req, reply)) return;
     const { id } = req.params as { id: string };
     const revoked = store.revokeCredential(id);
     if (!revoked) {
@@ -210,12 +412,12 @@ export function createGateway(opts: GatewayOptions = {}): GatewayInstance {
   });
 
   app.get('/api/v1/locks', async (req, reply) => {
-    if (!requireAgent(req, reply)) return;
+    if (!requireAgentOrDashboard(req, reply)) return;
     return { locks: store.listProjectLocks() };
   });
 
   app.post('/api/v1/locks/acquire', async (req, reply) => {
-    const cred = requireAgent(req, reply);
+    const cred = requireAgentOrDashboard(req, reply);
     if (!cred) return;
     const body = (req.body ?? {}) as Record<string, unknown>;
     const projectId = typeof body.projectId === 'string' ? body.projectId : '';
@@ -235,7 +437,7 @@ export function createGateway(opts: GatewayOptions = {}): GatewayInstance {
   });
 
   app.post('/api/v1/locks/release', async (req, reply) => {
-    if (!requireAgent(req, reply)) return;
+    if (!requireAgentOrDashboard(req, reply)) return;
     const body = (req.body ?? {}) as Record<string, unknown>;
     const projectId = typeof body.projectId === 'string' ? body.projectId : '';
     const reservationToken = typeof body.reservationToken === 'string' ? body.reservationToken : '';
@@ -247,7 +449,7 @@ export function createGateway(opts: GatewayOptions = {}): GatewayInstance {
   });
 
   app.post('/api/v1/projects/open', async (req, reply) => {
-    const cred = requireAgent(req, reply);
+    const cred = requireAgentOrDashboard(req, reply);
     if (!cred) return;
     const body = (req.body ?? {}) as Record<string, unknown>;
     const projectId = typeof body.projectId === 'string' ? body.projectId : '';
@@ -271,7 +473,7 @@ export function createGateway(opts: GatewayOptions = {}): GatewayInstance {
   });
 
   app.post('/api/v1/jobs', async (req, reply) => {
-    const cred = requireAgent(req, reply);
+    const cred = requireAgentOrDashboard(req, reply);
     if (!cred) return;
     const body = (req.body ?? {}) as Record<string, unknown>;
     if (typeof body.projectId === 'string' && !isProjectPermitted(cred, body.projectId)) {
@@ -285,14 +487,14 @@ export function createGateway(opts: GatewayOptions = {}): GatewayInstance {
   });
 
   app.get('/api/v1/jobs', async (req, reply) => {
-    if (!requireAgent(req, reply)) return;
+    if (!requireAgentOrDashboard(req, reply)) return;
     const q = (req.query ?? {}) as Record<string, string | undefined>;
     const limit = q.limit ? Number(q.limit) : 50;
     return { jobs: store.listJobs(Number.isFinite(limit) ? limit : 50, q.projectId) };
   });
 
   app.get('/api/v1/jobs/:id', async (req, reply) => {
-    if (!requireAgent(req, reply)) return;
+    if (!requireAgentOrDashboard(req, reply)) return;
     const { id } = req.params as { id: string };
     const job = store.getJob(id);
     if (!job) {
@@ -302,7 +504,7 @@ export function createGateway(opts: GatewayOptions = {}): GatewayInstance {
   });
 
   app.get('/api/v1/jobs/:id/events', async (req, reply) => {
-    if (!requireAgent(req, reply)) return;
+    if (!requireAgentOrDashboard(req, reply)) return;
     const { id } = req.params as { id: string };
     const q = (req.query ?? {}) as Record<string, string | undefined>;
     const afterSeq = q.afterSeq ? Number(q.afterSeq) : 0;
@@ -310,7 +512,7 @@ export function createGateway(opts: GatewayOptions = {}): GatewayInstance {
   });
 
   app.post('/api/v1/jobs/:id/cancel', async (req, reply) => {
-    if (!requireAgent(req, reply)) return;
+    if (!requireAgentOrDashboard(req, reply)) return;
     const { id } = req.params as { id: string };
     const res = await engine.cancelJob(id);
     if (!res.ok) {
@@ -320,7 +522,7 @@ export function createGateway(opts: GatewayOptions = {}): GatewayInstance {
   });
 
   app.post('/api/v1/jobs/:id/reconcile', async (req, reply) => {
-    if (!requireAgent(req, reply)) return;
+    if (!requireAgentOrDashboard(req, reply)) return;
     const { id } = req.params as { id: string };
     const body = (req.body ?? {}) as Record<string, unknown>;
     const res = await engine.reconcileJob(id, {
@@ -336,12 +538,12 @@ export function createGateway(opts: GatewayOptions = {}): GatewayInstance {
   });
 
   app.get('/api/v1/doctor', async (req, reply) => {
-    if (!requireAgent(req, reply)) return;
+    if (!requireAgentOrDashboard(req, reply)) return;
     const sessions = wsHub.listSessions();
     const locks = store.listProjectLocks();
     return {
       ok: sessions.length > 0 && locks.every(l => !l.uncertain),
-      gateway: { version: GATEWAY_VERSION, protocolVersion: PROTOCOL_VERSION, node: process.version, host, port: actualPort },
+      gateway: { service: GATEWAY_SERVICE_ID, version: GATEWAY_VERSION, protocolVersion: PROTOCOL_VERSION, node: process.version, host, port: actualPort },
       storage: { ok: true, engine: 'node:sqlite' },
       browser: { connectedCount: sessions.length, sessions },
       locks: { activeCount: locks.length, uncertainCount: locks.filter(l => l.uncertain).length },
@@ -351,7 +553,7 @@ export function createGateway(opts: GatewayOptions = {}): GatewayInstance {
 
   // Replayable SSE event stream (supports Last-Event-ID header or ?afterId=)
   app.get('/api/v1/events', async (req, reply) => {
-    if (!requireAgent(req, reply)) return;
+    if (!requireAgentOrDashboard(req, reply)) return;
     const q = (req.query ?? {}) as Record<string, string | undefined>;
     const rawCursor = req.headers['last-event-id'] ?? q.afterId ?? '0';
     const afterId = Number(rawCursor) || 0;
@@ -410,7 +612,6 @@ export function createGateway(opts: GatewayOptions = {}): GatewayInstance {
       const addr = app.server.address();
       if (addr && typeof addr === 'object') {
         actualPort = addr.port;
-        // Sync runtime port for Origin validation (important when port=0 in tests)
         (wsHub as unknown as { opts: { port: number } }).opts.port = actualPort;
       }
       return { host, port: actualPort, url: `http://${host}:${actualPort}` };

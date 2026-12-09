@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, openSync, readFileSync, unlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { DEFAULT_GATEWAY_HOST, DEFAULT_GATEWAY_PORT } from '@stitch-orchestrator/protocol';
-import { resolveAppPaths } from '@stitch-orchestrator/gateway';
+import { GATEWAY_SERVICE_ID, resolveAppPaths } from '@stitch-orchestrator/gateway';
 import { applyHttpMcpRegistration, detectAllClients, type SupportedClient } from './client-config.js';
 import { readRuntimeState, runDoctor } from './doctor.js';
 
@@ -15,12 +15,14 @@ export interface CliContext {
   token?: string;
 }
 
-async function isHealthy(url: string): Promise<boolean> {
+async function probeHealth(url: string): Promise<'stitch-orchestrator' | 'other-service' | 'unreachable'> {
   try {
     const res = await fetch(`${url}/health`, { signal: AbortSignal.timeout(1500) });
-    return res.ok;
+    if (!res.ok) return 'other-service';
+    const data = (await res.json().catch(() => null)) as { service?: unknown } | null;
+    return data?.service === GATEWAY_SERVICE_ID ? 'stitch-orchestrator' : 'other-service';
   } catch {
-    return false;
+    return 'unreachable';
   }
 }
 
@@ -37,9 +39,15 @@ function resolveGatewayEndpoint(ctx: CliContext): { url: string; token: string |
 export async function startGatewayDaemon(ctx: CliContext = {}): Promise<{ ok: boolean; alreadyRunning: boolean; url: string; pid?: number }> {
   const paths = resolveAppPaths(ctx.dataDir);
   const { url } = resolveGatewayEndpoint(ctx);
-  if (await isHealthy(url)) {
+  const probe = await probeHealth(url);
+  if (probe === 'stitch-orchestrator') {
     const state = readRuntimeState(paths);
     return { ok: true, alreadyRunning: true, url, pid: state?.pid };
+  }
+  if (probe === 'other-service') {
+    throw new Error(
+      `Port at ${url} is occupied by another service (not ${GATEWAY_SERVICE_ID}). Set STITCH_ORCHESTRATOR_PORT=<free port> and retry.`
+    );
   }
 
   mkdirSync(paths.dataDir, { recursive: true });
@@ -57,7 +65,7 @@ export async function startGatewayDaemon(ctx: CliContext = {}): Promise<{ ok: bo
 
   const deadline = Date.now() + 8000;
   while (Date.now() < deadline) {
-    if (await isHealthy(url)) {
+    if ((await probeHealth(url)) === 'stitch-orchestrator') {
       const state = readRuntimeState(paths);
       return { ok: true, alreadyRunning: false, url, pid: state?.pid ?? child.pid };
     }

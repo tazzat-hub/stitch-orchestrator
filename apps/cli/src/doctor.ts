@@ -5,7 +5,7 @@ import {
   PROTOCOL_VERSION,
   createStructuredError
 } from '@stitch-orchestrator/protocol';
-import { resolveAppPaths, type AppPaths } from '@stitch-orchestrator/gateway';
+import { GATEWAY_SERVICE_ID, resolveAppPaths, type AppPaths } from '@stitch-orchestrator/gateway';
 import { detectAllClients, type ClientDetection } from './client-config.js';
 
 export interface RuntimeStateFile {
@@ -87,11 +87,24 @@ export async function runDoctor(opts: {
   try {
     const healthRes = await fetch(`${url}/health`, { signal: AbortSignal.timeout(2500) });
     if (healthRes.ok) {
-      const h = (await healthRes.json()) as { version?: string; protocolVersion?: number; connectedBrowsers?: number };
-      reachable = true;
-      version = h.version ?? null;
-      protocolVersion = h.protocolVersion ?? null;
-      connectedBrowsers = h.connectedBrowsers ?? 0;
+      const h = (await healthRes.json().catch(() => null)) as {
+        service?: string;
+        version?: string;
+        protocolVersion?: number;
+        connectedBrowsers?: number;
+      } | null;
+      if (h?.service === GATEWAY_SERVICE_ID) {
+        reachable = true;
+        version = h.version ?? null;
+        protocolVersion = h.protocolVersion ?? null;
+        connectedBrowsers = h.connectedBrowsers ?? 0;
+      } else {
+        gwError = createStructuredError(
+          'GATEWAY_UNAVAILABLE',
+          `Port at ${url} is occupied by another service (expected service '${GATEWAY_SERVICE_ID}').`
+        );
+        nextActions.push('Set STITCH_ORCHESTRATOR_PORT=<free port> (for example 47832) and restart the gateway.');
+      }
     } else {
       gwError = createStructuredError('GATEWAY_UNAVAILABLE', `Gateway health endpoint returned HTTP ${healthRes.status}.`);
     }
@@ -120,7 +133,7 @@ export async function runDoctor(opts: {
   }
 
   if (reachable && connectedBrowsers === 0) {
-    nextActions.push('Open Chrome, load the Stitch Orchestrator extension, run `stitch-orchestrator pair`, and enable Remote MCP.');
+    nextActions.push('Open Chrome, load the Stitch Orchestrator extension, and click "1-click connect (localhost)" (or run `stitch-orchestrator pair`).');
   }
   if (uncertainCount > 0) {
     nextActions.push(`Resolve ${uncertainCount} uncertain project lock(s) via 'stitch-orchestrator locks' or browser_reconcile_job.`);

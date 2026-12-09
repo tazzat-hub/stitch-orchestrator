@@ -106,6 +106,17 @@ if (chrome.runtime?.onMessage?.addListener && coordinator) {
           return { ok: true, gateway: await gateway.configure(msg.payload) };
         case 'gatewayPair':
           return { ok: true, gateway: await gateway.pairWithCode(msg.payload) };
+        case 'gatewayOneClickPair': {
+          const req = await gateway.requestOneClickPair(msg.payload || {});
+          req.completion.catch(() => {});
+          return {
+            ok: true,
+            requestId: req.requestId,
+            approveUrl: req.approveUrl,
+            expiresAt: req.expiresAt,
+            gateway: gateway.getStatus()
+          };
+        }
         case 'gatewayUnpair':
           return { ok: true, gateway: await gateway.unpair() };
         default:

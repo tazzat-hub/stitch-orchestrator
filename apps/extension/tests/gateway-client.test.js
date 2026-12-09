@@ -121,3 +121,81 @@ test('revocation frame clears token and disables remote execution', async () => 
   assert.equal(client.getStatus().remoteEnabled, false);
   assert.equal(client.getStatus().status, 'disabled');
 });
+
+test('1-click localhost pairing opens approval tab, polls until approved, and connects', async () => {
+  const { FakeWS, sockets } = fakeWsFactory();
+  const store = {};
+  const openedTabs = [];
+  let pollCount = 0;
+
+  const fakeFetch = async (url, opts) => {
+    if (url.endsWith('/api/v1/pairing/request') && opts.method === 'POST') {
+      return {
+        ok: true,
+        status: 201,
+        async json() {
+          return {
+            ok: true,
+            requestId: 'pair_abc123',
+            pollToken: 'poll_secret_1',
+            expiresAt: Date.now() + 30000,
+            approveUrl: 'http://127.0.0.1:47831/?approve=pair_abc123'
+          };
+        }
+      };
+    }
+    if (url.includes('/api/v1/pairing/request/pair_abc123') && opts.method === 'GET') {
+      assert.equal(opts.headers['X-Pairing-Poll-Token'], 'poll_secret_1');
+      pollCount++;
+      if (pollCount === 1) {
+        return { ok: true, status: 200, async json() { return { ok: true, status: 'pending' }; } };
+      }
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          return { ok: true, status: 'approved', browserSessionId: 'bs_oneclick', token: 'tok_oneclick' };
+        }
+      };
+    }
+    throw new Error('Unexpected fetch: ' + url);
+  };
+
+  const client = createGatewayClient({
+    coordinator: {},
+    chrome: {
+      storage: {
+        local: {
+          async get(k) { return { [k]: store[k] }; },
+          async set(o) { Object.assign(store, o); }
+        }
+      }
+    },
+    WebSocketImpl: FakeWS
+  });
+
+  const req = await client.requestOneClickPair({
+    gatewayHttpUrl: 'http://127.0.0.1:47831',
+    openApprovalTab: async url => { openedTabs.push(url); },
+    fetchImpl: fakeFetch,
+    pollIntervalMs: 10
+  });
+  assert.equal(req.requestId, 'pair_abc123');
+  assert.deepEqual(openedTabs, ['http://127.0.0.1:47831/?approve=pair_abc123']);
+
+  const done = await req.completion;
+  assert.equal(done.ok, true);
+  assert.equal(done.status, 'approved');
+  assert.equal(client.getStatus().paired, true);
+  assert.equal(client.getStatus().browserSessionId, 'bs_oneclick');
+  assert.equal(sockets.length, 1);
+  assert.equal(sockets[0].url, 'ws://127.0.0.1:47831/ws');
+
+  // Reject non-loopback 1-click pairing
+  await assert.rejects(
+    () => client.requestOneClickPair({ gatewayHttpUrl: 'https://lan-host.example.test:47831', fetchImpl: fakeFetch }),
+    /loopback/i
+  );
+
+  client.disconnect('disabled');
+});

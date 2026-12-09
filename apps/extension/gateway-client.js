@@ -32,6 +32,7 @@
     let attempt = 0;
     let reconnectTimer = null;
     let heartbeatTimer = null;
+    let pairingPollSeq = 0;
     let messageSeq = 0;
 
     function setStatus(next, err = null) {
@@ -174,6 +175,7 @@
       clearTimers();
       if (ws) {
         try {
+          ws.onopen = null;
           ws.onclose = null;
           ws.onerror = null;
           ws.onmessage = null;
@@ -210,6 +212,7 @@
       ws = socket;
 
       socket.onopen = () => {
+        if (ws !== socket) return;
         attempt = 0;
         // Authenticate via first-frame hello message; never place bearer tokens in the URL.
         sendFrame('hello', {
@@ -318,7 +321,95 @@
       });
     }
 
+    async function requestOneClickPair({
+      gatewayHttpUrl = 'http://127.0.0.1:47831',
+      enableRemote = true,
+      openApprovalTab,
+      fetchImpl = globalThis.fetch,
+      pollIntervalMs = 1500
+    } = {}) {
+      const httpUrl = new URL('/api/v1/pairing/request', gatewayHttpUrl);
+      const loopback = httpUrl.hostname === '127.0.0.1' || httpUrl.hostname === 'localhost' || httpUrl.hostname === '[::1]';
+      if (!loopback || (httpUrl.protocol !== 'http:' && httpUrl.protocol !== 'https:')) {
+        throw new Error('1-click pairing is only available for a loopback gateway URL.');
+      }
+      const res = await fetchImpl(httpUrl.href, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ extensionVersion })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.requestId || !data.pollToken || !data.approveUrl) {
+        throw new Error(data?.error?.message || `Pairing request failed (HTTP ${res.status}).`);
+      }
+      const approveUrlObj = new URL(data.approveUrl);
+      if (approveUrlObj.origin !== httpUrl.origin) {
+        throw new Error('Gateway returned a mismatched pairing approval URL.');
+      }
+
+      const seq = ++pairingPollSeq;
+      setStatus('connecting', 'Waiting for 1-click approval in local dashboard…');
+
+      if (typeof openApprovalTab === 'function') {
+        await openApprovalTab(approveUrlObj.href);
+      } else if (chromeApi?.tabs?.create) {
+        await chromeApi.tabs.create({ url: approveUrlObj.href, active: true });
+      }
+
+      const pollUrl = new URL(`/api/v1/pairing/request/${encodeURIComponent(data.requestId)}`, httpUrl.origin).href;
+      const wsProto = httpUrl.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${wsProto}//${httpUrl.host}/ws`;
+      const deadline = Number(data.expiresAt) || (Date.now() + 120000);
+
+      const completion = (async () => {
+        while (seq === pairingPollSeq && Date.now() < deadline) {
+          await new Promise(resolve => setTimeout(resolve, pollIntervalMs));
+          if (seq !== pairingPollSeq) return { ok: false, status: 'cancelled' };
+          let pollRes;
+          try {
+            pollRes = await fetchImpl(pollUrl, {
+              method: 'GET',
+              headers: { 'X-Pairing-Poll-Token': data.pollToken }
+            });
+          } catch {
+            continue;
+          }
+          const pollData = await pollRes.json().catch(() => ({}));
+          if (pollRes.status === 404 || pollRes.status === 410) {
+            setStatus('disconnected', 'Pairing request expired or already used.');
+            return { ok: false, status: 'expired' };
+          }
+          if (pollData.status === 'rejected') {
+            setStatus('disconnected', 'Pairing request was rejected in dashboard.');
+            return { ok: false, status: 'rejected' };
+          }
+          if (pollData.status === 'approved' && pollData.token && pollData.browserSessionId) {
+            const st = await configure({
+              gatewayUrl: wsUrl,
+              token: pollData.token,
+              browserSessionId: pollData.browserSessionId,
+              remoteEnabled: enableRemote
+            });
+            return { ok: true, status: 'approved', gateway: st };
+          }
+        }
+        if (seq === pairingPollSeq) {
+          setStatus('disconnected', 'Timed out waiting for pairing approval.');
+        }
+        return { ok: false, status: 'timeout' };
+      })();
+
+      return {
+        ok: true,
+        requestId: data.requestId,
+        approveUrl: approveUrlObj.href,
+        expiresAt: deadline,
+        completion
+      };
+    }
+
     async function unpair() {
+      pairingPollSeq++;
       await loadConfig();
       config.token = null;
       config.browserSessionId = null;
@@ -344,6 +435,7 @@
       disconnect,
       configure,
       pairWithCode,
+      requestOneClickPair,
       unpair,
       getStatus,
       forwardJobEvent

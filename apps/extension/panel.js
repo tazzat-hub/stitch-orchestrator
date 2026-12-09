@@ -95,6 +95,10 @@ if(hasCoordinator){
  $('remoteEnabled')?.addEventListener?.('change',async()=>{
   try{const res=await callCoordinator('gatewayConfigure',{payload:{remoteEnabled:$('remoteEnabled').checked}});renderGateway(res?.gateway);}catch(e){status(e.message,'error');}
  });
+ $('oneClickPair')?.addEventListener?.('click',async()=>{
+  const gatewayHttpUrl=$('gatewayUrl')?.value?.trim()||'http://127.0.0.1:47831';
+  try{const res=await callCoordinator('gatewayOneClickPair',{payload:{gatewayHttpUrl,enableRemote:true}});if(!res?.ok)throw Error(res?.error?.message||'1-click pairing failed.');if(res.gateway)renderGateway(res.gateway);status('Opened local dashboard — click Approve pairing once to connect.','busy');}catch(e){status('1-click pairing failed: '+e.message,'error');}
+ });
  $('pairGateway')?.addEventListener?.('click',async()=>{
   const code=$('pairingCode')?.value?.trim();
   const gatewayHttpUrl=$('gatewayUrl')?.value?.trim()||'http://127.0.0.1:47831';

@@ -1,6 +1,14 @@
+import { timingSafeEqual } from 'node:crypto';
 import type { IncomingHttpHeaders } from 'node:http';
 import { createStructuredError } from '@stitch-orchestrator/protocol';
 import type { CredentialKind, CredentialRecord, GatewayStore } from './store.js';
+
+export function hashSafeCompare(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return timingSafeEqual(bufA, bufB);
+}
 
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
@@ -45,11 +53,45 @@ export function hasQueryTokenAttempt(rawUrl: string | undefined): boolean {
   return params.has('token') || params.has('access_token') || params.has('authorization') || params.has('bearer');
 }
 
+export function parseCookies(cookieHeader: string | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!cookieHeader) return out;
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const k = part.slice(0, idx).trim();
+    const v = part.slice(idx + 1).trim();
+    if (k) out[k] = v;
+  }
+  return out;
+}
+
+export function isSameOriginFetchMetadata(headers: IncomingHttpHeaders, method: string): boolean {
+  const site = typeof headers['sec-fetch-site'] === 'string' ? headers['sec-fetch-site'].toLowerCase() : null;
+  if (!site) return false;
+  if (site === 'same-origin') return true;
+  if (site === 'none' && (method === 'GET' || method === 'HEAD')) return true;
+  return false;
+}
+
+export interface DashboardSession {
+  id: string;
+  csrfToken: string;
+  credential: CredentialRecord;
+  createdAt: number;
+  expiresAt: number;
+}
+
 export function authenticateRequest(
   store: GatewayStore,
   headers: IncomingHttpHeaders,
   rawUrl: string | undefined,
-  expectedKinds?: CredentialKind[]
+  expectedKinds?: CredentialKind[],
+  opts?: {
+    method?: string;
+    allowLoopbackSession?: boolean;
+    dashboardSessions?: Map<string, DashboardSession>;
+  }
 ): { ok: true; credential: CredentialRecord } | { ok: false; status: number; error: ReturnType<typeof createStructuredError> } {
   if (hasQueryTokenAttempt(rawUrl)) {
     return {
@@ -62,29 +104,61 @@ export function authenticateRequest(
     };
   }
   const token = extractBearerToken(headers);
-  if (!token) {
-    return {
-      ok: false,
-      status: 401,
-      error: createStructuredError('TOKEN_EXPIRED', 'Missing Authorization bearer token.')
-    };
+  if (token) {
+    const cred = store.verifyCredential(token);
+    if (!cred) {
+      return {
+        ok: false,
+        status: 401,
+        error: createStructuredError('TOKEN_EXPIRED', 'Invalid, expired, or revoked credential.')
+      };
+    }
+    if (expectedKinds && !expectedKinds.includes(cred.kind)) {
+      return {
+        ok: false,
+        status: 403,
+        error: createStructuredError('ACCESS_DENIED', `Credential kind '${cred.kind}' is not permitted for this endpoint.`)
+      };
+    }
+    return { ok: true, credential: cred };
   }
-  const cred = store.verifyCredential(token);
-  if (!cred) {
-    return {
-      ok: false,
-      status: 401,
-      error: createStructuredError('TOKEN_EXPIRED', 'Invalid, expired, or revoked credential.')
-    };
+
+  // Loopback-only automatic dashboard session (HttpOnly SameSite=Strict cookie + Sec-Fetch-Site + CSRF header on mutations)
+  if (opts?.allowLoopbackSession && opts.dashboardSessions && (!expectedKinds || expectedKinds.includes('dashboard'))) {
+    const method = (opts.method || 'GET').toUpperCase();
+    const cookies = parseCookies(headers.cookie);
+    const sid = cookies['stitch_dash_session'];
+    if (sid) {
+      const sess = opts.dashboardSessions.get(sid);
+      if (sess && sess.expiresAt > Date.now()) {
+        if (!isSameOriginFetchMetadata(headers, method)) {
+          return {
+            ok: false,
+            status: 403,
+            error: createStructuredError('ACCESS_DENIED', 'Cross-site dashboard session requests are blocked (Sec-Fetch-Site mismatch).')
+          };
+        }
+        const isMutation = method !== 'GET' && method !== 'HEAD';
+        if (isMutation) {
+          const csrf = typeof headers['x-stitch-csrf'] === 'string' ? headers['x-stitch-csrf'] : '';
+          if (!csrf || !hashSafeCompare(csrf, sess.csrfToken)) {
+            return {
+              ok: false,
+              status: 403,
+              error: createStructuredError('ACCESS_DENIED', 'Missing or invalid X-Stitch-CSRF header for dashboard mutation.')
+            };
+          }
+        }
+        return { ok: true, credential: sess.credential };
+      }
+    }
   }
-  if (expectedKinds && !expectedKinds.includes(cred.kind)) {
-    return {
-      ok: false,
-      status: 403,
-      error: createStructuredError('ACCESS_DENIED', `Credential kind '${cred.kind}' is not permitted for this endpoint.`)
-    };
-  }
-  return { ok: true, credential: cred };
+
+  return {
+    ok: false,
+    status: 401,
+    error: createStructuredError('TOKEN_EXPIRED', 'Missing Authorization bearer token.')
+  };
 }
 
 export function isProjectPermitted(cred: CredentialRecord, projectId: string): boolean {
