@@ -9,11 +9,11 @@
     "node": ">=24.0.0"
   },
   "scripts": {
-    "build": "pnpm --filter @stitch-orchestrator/protocol --filter @stitch-orchestrator/gateway --filter @stitch-orchestrator/cli build",
+    "build": "pnpm --filter @tazzat/stitch-orchestrator-protocol --filter @tazzat/stitch-orchestrator-gateway --filter @tazzat/stitch-orchestrator-cli build",
     "typecheck": "pnpm -r --if-present typecheck",
-    "test": "pnpm --filter @stitch-orchestrator/extension test && pnpm --filter @stitch-orchestrator/protocol test && pnpm --filter @stitch-orchestrator/gateway test && pnpm --filter @stitch-orchestrator/cli test",
-    "bench": "pnpm --filter @stitch-orchestrator/gateway bench",
-    "soak": "pnpm --filter @stitch-orchestrator/gateway soak",
+    "test": "pnpm --filter @tazzat/stitch-orchestrator-extension test && pnpm --filter @tazzat/stitch-orchestrator-protocol test && pnpm --filter @tazzat/stitch-orchestrator-gateway test && pnpm --filter @tazzat/stitch-orchestrator-cli test",
+    "bench": "pnpm --filter @tazzat/stitch-orchestrator-gateway bench",
+    "soak": "pnpm --filter @tazzat/stitch-orchestrator-gateway soak",
     "sbom": "node scripts/generate-sbom.mjs",
     "package:release": "node scripts/generate-sbom.mjs && node scripts/package-extension.mjs",
     "plugins:build": "node scripts/generate-plugins.mjs"

@@ -4,8 +4,8 @@ import {
   DEFAULT_GATEWAY_PORT,
   PROTOCOL_VERSION,
   createStructuredError
-} from '@stitch-orchestrator/protocol';
-import { GATEWAY_SERVICE_ID, resolveAppPaths, type AppPaths } from '@stitch-orchestrator/gateway';
+} from '@tazzat/stitch-orchestrator-protocol';
+import { GATEWAY_SERVICE_ID, resolveAppPaths, type AppPaths } from '@tazzat/stitch-orchestrator-gateway';
 import { detectAllClients, type ClientDetection } from './client-config.js';
 
 export interface RuntimeStateFile {

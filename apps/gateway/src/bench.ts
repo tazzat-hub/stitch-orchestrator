@@ -3,7 +3,7 @@ import { performance } from 'node:perf_hooks';
 import { WebSocket } from 'ws';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { PROTOCOL_VERSION } from '@stitch-orchestrator/protocol';
+import { PROTOCOL_VERSION } from '@tazzat/stitch-orchestrator-protocol';
 import { createGateway, GATEWAY_VERSION } from './server.js';
 
 function percentile(sorted: number[], p: number): number {

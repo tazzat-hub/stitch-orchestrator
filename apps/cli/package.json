@@ -1,5 +1,5 @@
 {
-  "name": "@stitch-orchestrator/cli",
+  "name": "@tazzat/stitch-orchestrator-cli",
   "version": "0.1.0-alpha.1",
   "private": false,
   "type": "module",
@@ -35,7 +35,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@stitch-orchestrator/gateway": "workspace:*",
-    "@stitch-orchestrator/protocol": "workspace:*"
+    "@tazzat/stitch-orchestrator-gateway": "workspace:*",
+    "@tazzat/stitch-orchestrator-protocol": "workspace:*"
   }
 }

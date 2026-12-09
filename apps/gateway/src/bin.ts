@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { chmodSync, existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
-import { DEFAULT_GATEWAY_HOST, DEFAULT_GATEWAY_PORT } from '@stitch-orchestrator/protocol';
+import { DEFAULT_GATEWAY_HOST, DEFAULT_GATEWAY_PORT } from '@tazzat/stitch-orchestrator-protocol';
 import { resolveAppPaths } from './paths.js';
 import { GATEWAY_VERSION, createGateway } from './server.js';
 

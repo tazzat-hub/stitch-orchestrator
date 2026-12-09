@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, it, expect } from 'vitest';
-import { createGateway } from '@stitch-orchestrator/gateway';
+import { createGateway } from '@tazzat/stitch-orchestrator-gateway';
 import {
   applyHttpMcpRegistration,
   createPairingCode,
@@ -23,7 +23,7 @@ afterEach(async () => {
   }
 });
 
-describe('@stitch-orchestrator/cli (M4)', () => {
+describe('@tazzat/stitch-orchestrator-cli (M4)', () => {
   it('diagnoses an offline gateway independently without crashing', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'stitch-cli-offline-'));
     cleanups.push(() => rmSync(dir, { recursive: true, force: true }));

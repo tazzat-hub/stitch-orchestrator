@@ -1,5 +1,5 @@
 {
-  "name": "@stitch-orchestrator/protocol",
+  "name": "@tazzat/stitch-orchestrator-protocol",
   "version": "0.1.0-alpha.1",
   "private": false,
   "type": "module",

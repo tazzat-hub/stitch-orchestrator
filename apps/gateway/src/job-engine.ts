@@ -11,7 +11,7 @@ import {
   type JobState,
   type ResolvedChip,
   type StructuredError
-} from '@stitch-orchestrator/protocol';
+} from '@tazzat/stitch-orchestrator-protocol';
 import type { GatewayStore } from './store.js';
 import type { ExtensionWsHub } from './ws-hub.js';
 

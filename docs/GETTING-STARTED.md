@@ -14,7 +14,7 @@ Set up Stitch Orchestrator in under 3 minutes so Claude Code, Codex, and Antigra
 **Once published to npm (public alpha):**
 
 ```bash
-npm install -g @stitch-orchestrator/cli
+npm install -g @tazzat/stitch-orchestrator-cli
 stitch-orchestrator start
 ```
 

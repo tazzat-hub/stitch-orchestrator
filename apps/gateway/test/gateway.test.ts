@@ -5,7 +5,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { WebSocket } from 'ws';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { PROTOCOL_VERSION } from '@stitch-orchestrator/protocol';
+import { PROTOCOL_VERSION } from '@tazzat/stitch-orchestrator-protocol';
 import { GatewayStore, createGateway, type GatewayInstance } from '../src/index.js';
 
 const cleanup: Array<() => Promise<void> | void> = [];
