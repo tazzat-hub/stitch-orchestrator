@@ -15,13 +15,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Install pinned rendering tools
-        run: npm install --no-save --ignore-scripts --package-lock=false playwright@1.56.1 tailwindcss@3.4.17 @tailwindcss/forms@0.5.10 @tailwindcss/container-queries@0.1.1
+      - name: Install lockfile-pinned rendering tools
+        run: npm ci --prefix docs/preview-source --ignore-scripts
       - name: Compile design CSS
-        run: npx --no-install tailwindcss -c docs/preview-source/tailwind.config.cjs -i docs/preview-source/tailwind.input.css -o docs/preview-source/tailwind.generated.css --minify
+        run: docs/preview-source/node_modules/.bin/tailwindcss -c docs/preview-source/tailwind.config.cjs -i docs/preview-source/tailwind.input.css -o docs/preview-source/tailwind.generated.css --minify
       - name: Install Chromium
-        run: npx --no-install playwright install --with-deps chromium
+        run: docs/preview-source/node_modules/.bin/playwright install --with-deps chromium
       - name: Capture PNGs
+        env:
+          NODE_PATH: docs/preview-source/node_modules
         run: node scripts/capture-previews.cjs
       - name: Upload preview artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

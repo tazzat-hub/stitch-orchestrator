@@ -12,7 +12,7 @@ Stitch Orchestrator is a browser-backed bridge for Google Stitch. The goal is to
 
 ## Project status
 
-Pre-alpha. This repository contains specifications and skill drafts. The manual Chrome extension v0.4.0 has not been imported yet. The gateway, CLI, remote execution, dashboard and agent plugins are planned, not installable. Gateway performance has not been measured.
+Pre-alpha. The audited manual Chrome extension v0.4.0 baseline and its 46 unit/mock tests are imported under [`apps/extension/`](apps/extension/). The gateway, CLI, popup-independent remote execution, dashboard and agent plugins are planned, not installable. Gateway performance has not been measured.
 
 ## Intended workflow
 
@@ -41,9 +41,9 @@ flowchart TD
 
 ## Development
 
-Start with [AGENTS.md](AGENTS.md), [architecture](docs/ARCHITECTURE.md), [implementation plan](docs/IMPLEMENTATION-PLAN.md) and [protocol](docs/PROTOCOL.md). See [recovery](docs/RECOVERY.md), [security](SECURITY.md), [performance and testing](docs/QUALITY.md), [distribution](docs/DISTRIBUTION.md), and [interface requirements](docs/INTERFACES.md).
+Start with [AGENTS.md](AGENTS.md), [architecture](docs/ARCHITECTURE.md), [implementation plan](docs/IMPLEMENTATION-PLAN.md), [protocol](docs/PROTOCOL.md), [preparation checklist](docs/PREPARATION.md), [backlog](docs/BACKLOG.md), and [POC plans](docs/POC-PLANS.md). See [recovery](docs/RECOVERY.md), [security](SECURITY.md), [performance and testing](docs/QUALITY.md), [distribution](docs/DISTRIBUTION.md), and [interface requirements](docs/INTERFACES.md).
 
-First, audit and import v0.4.0, run its regression tests, then test execution with the popup closed. Observe real Stitch generation signals before writing completion detection.
+Next: verify live v0.4.0 regression on a disposable Stitch project, then test popup-independent execution (POC A) and observe real Stitch generation signals (POC B) before writing completion detection.
 
 Publish performance reports and installation instructions after the corresponding features are implemented and tested. See [benchmark policy](benchmarks/README.md).
 

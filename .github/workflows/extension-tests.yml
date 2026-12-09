@@ -1,0 +1,39 @@
+name: Extension tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: extension-tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  extension-tests:
+    name: Extension tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Syntax check extension scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in apps/extension/*.js apps/extension/tests/*.js; do
+            node --check "$f"
+          done
+      - name: Run baseline unit and mock regression tests
+        shell: bash
+        working-directory: apps/extension
+        run: npm test

@@ -1,0 +1,13 @@
+{
+  "name": "stitch-orchestrator-preview-renderer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lockfile-pinned dev tools for rendering sanitized Stitch design previews.",
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "@tailwindcss/container-queries": "0.1.1",
+    "@tailwindcss/forms": "0.5.10",
+    "playwright": "1.56.1",
+    "tailwindcss": "3.4.17"
+  }
+}
