@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { PROTOCOL_VERSION, WsEnvelopeSchema, createStructuredError } from '@tazzat/stitch-orchestrator-protocol';
+import { PROTOCOL_VERSION, WsEnvelopeSchema, createStructuredError } from '@stitch-orchestrator/protocol';
 import { hasQueryTokenAttempt, isAllowedOrigin, isLoopbackHostHeader } from './security.js';
 import type { GatewayStore } from './store.js';
 

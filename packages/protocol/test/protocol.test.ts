@@ -9,7 +9,7 @@ import {
   httpStatusForError
 } from '../src/index.js';
 
-describe('@tazzat/stitch-orchestrator-protocol', () => {
+describe('@stitch-orchestrator/protocol', () => {
   it('loads all error catalog entries with valid HTTP status mappings', () => {
     expect(ALL_ERROR_CODES.length).toBeGreaterThanOrEqual(30);
     for (const code of ALL_ERROR_CODES) {

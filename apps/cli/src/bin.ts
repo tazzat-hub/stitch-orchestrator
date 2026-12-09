@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { existsSync, readFileSync } from 'node:fs';
-import { resolveAppPaths } from '@tazzat/stitch-orchestrator-gateway';
+import { resolveAppPaths } from '@stitch-orchestrator/gateway';
 import type { SupportedClient } from './client-config.js';
 import {
   createPairingCode,

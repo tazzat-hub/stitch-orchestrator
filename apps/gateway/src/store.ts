@@ -13,7 +13,7 @@ import {
   type ResolvedChip,
   type SideEffectStatus,
   type StructuredError
-} from '@tazzat/stitch-orchestrator-protocol';
+} from '@stitch-orchestrator/protocol';
 
 export type CredentialKind = 'agent' | 'browser' | 'dashboard';
 

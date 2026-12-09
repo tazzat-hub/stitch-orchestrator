@@ -29,7 +29,7 @@ Actionable engineering backlog derived from [`docs/IMPLEMENTATION-PLAN.md`](IMPL
 
 ## M3 — Shared HTTP MCP gateway, protocol package, and durable jobs
 
-- [x] **M3.1 Monorepo & protocol package:** Initialized Node 24 LTS pnpm workspace with `@tazzat/stitch-orchestrator-protocol` (Zod v4 schemas + typed `error-catalog.json`).
+- [x] **M3.1 Monorepo & protocol package:** Initialized Node 24 LTS pnpm workspace with `@stitch-orchestrator/protocol` (Zod v4 schemas + typed `error-catalog.json`).
 - [x] **M3.2 Durable SQLite store:** Implemented built-in `node:sqlite` WAL store for jobs, monotonic events, idempotency hashes, cooperative/uncertain locks, hashed credentials, and startup crash recovery.
 - [x] **M3.3 Gateway core:** Implemented Fastify loopback server (`127.0.0.1:47831`), `/health` service identity (`service: "stitch-orchestrator"`), Host/Origin/narrow chrome-extension CORS, Bearer auth + loopback dashboard auto-session (`HttpOnly; SameSite=Strict` + `Sec-Fetch-Site` + `X-Stitch-CSRF`), official MCP SDK Streamable HTTP `/mcp` (11 tools, no stdio), REST `/api/v1/*`, replayable SSE `/api/v1/events`, and authenticated `/ws`.
 - [x] **M3.4 Extension gateway client:** Wired `gateway-client.js` and `coordinator.js` into `background.js` and `panel.js`.
@@ -37,7 +37,7 @@ Actionable engineering backlog derived from [`docs/IMPLEMENTATION-PLAN.md`](IMPL
 
 ## M4 — CLI, deterministic init, and offline diagnostics
 
-- [x] **M4.1 CLI daemon lifecycle:** Implemented `start`, `stop`, `restart`, `status`, `pair`, `unpair`, `jobs`, `locks`, `logs` in `@tazzat/stitch-orchestrator-cli` with `/health` service-identity port-conflict protection.
+- [x] **M4.1 CLI daemon lifecycle:** Implemented `start`, `stop`, `restart`, `status`, `pair`, `unpair`, `jobs`, `locks`, `logs` in `@stitch-orchestrator/cli` with `/health` service-identity port-conflict protection.
 - [x] **M4.2 Offline `doctor`:** Read-only offline-capable `doctor` verified against unreachable, decoy-port, and live gateways.
 - [x] **M4.3 Idempotent `init`:** Implemented dry-run preview and backup-protected `--apply` HTTP MCP registration preserving existing official Stitch MCP credentials.
 
