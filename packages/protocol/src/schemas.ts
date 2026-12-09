@@ -49,6 +49,7 @@ export const JobRequestSchema = z.object({
   missingReferencePolicy: MissingPolicySchema.default('strict'),
   openIfMissing: z.boolean().default(true),
   focusMode: FocusModeSchema.default('auto'),
+  clearExistingDraft: z.boolean().default(false),
   deadlineMs: z.number().int().min(1000).max(600000).default(120000),
   browserSessionId: z.string().min(1).max(128).optional(),
   tabId: z.number().int().positive().optional(),

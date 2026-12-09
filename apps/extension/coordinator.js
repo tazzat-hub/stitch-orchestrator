@@ -743,18 +743,38 @@
       }
       try {
         await assertTab(job.tabId, job.projectPath);
-        const frames = await framesFor(job.tabId, job.projectPath);
-        for (const f of frames) {
+        if (job.documentId || job.frameId !== undefined && job.frameId !== null) {
+          const boundOpts = job.documentId ? { documentId: job.documentId } : { frameId: job.frameId };
           try {
-            const snap = await sendToFrame(destination(job.tabId, f), 'observeSnapshot');
-            if (snap) {
+            const snap = await sendToFrame({ tabId: job.tabId, options: boundOpts }, 'observeSnapshot');
+            if (snap?.editorPresent) {
               job.observation = job.observation || { baseline: null, latest: null };
               job.observation.latest = snap;
               return { ok: true, snapshot: snap, baseline: job.observation.baseline };
             }
           } catch {
+            // Fall through to frame scan if bound document navigated/reloaded.
+          }
+        }
+        const frames = await framesFor(job.tabId, job.projectPath);
+        let fallbackSnap = null;
+        for (const f of frames) {
+          try {
+            const snap = await sendToFrame(destination(job.tabId, f), 'observeSnapshot');
+            if (snap?.editorPresent) {
+              job.observation = job.observation || { baseline: null, latest: null };
+              job.observation.latest = snap;
+              return { ok: true, snapshot: snap, baseline: job.observation.baseline };
+            }
+            if (snap && !fallbackSnap) fallbackSnap = snap;
+          } catch {
             // Try next frame.
           }
+        }
+        if (fallbackSnap) {
+          job.observation = job.observation || { baseline: null, latest: null };
+          job.observation.latest = fallbackSnap;
+          return { ok: true, snapshot: fallbackSnap, baseline: job.observation.baseline };
         }
         return { ok: false, error: structuredError('EDITOR_UNAVAILABLE', 'browser', 'No observer frame responded.') };
       } catch (err) {

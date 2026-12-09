@@ -175,6 +175,7 @@ export class JobEngine {
           missingPolicy: req.missingReferencePolicy,
           openIfMissing: req.openIfMissing,
           focusMode: req.focusMode,
+          clearFirst: req.clearExistingDraft,
           tabId: req.tabId
         },
         {
