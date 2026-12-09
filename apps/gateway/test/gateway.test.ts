@@ -328,12 +328,17 @@ describe('Gateway M3: Streamable HTTP MCP, durable jobs, security, and fault inj
     });
     expect(denied.status).toBe(403);
 
-    // 7. Local dashboard serves HTML with strict CSP and zero external CDN links
+    // 7. Local dashboard serves HTML with strict CSP, inline SVG brand icon, KPI strip, filters, and zero external CDNs or inline handlers
     const dash = await fetch(`${started.url}/`);
     expect(dash.status).toBe(200);
     expect(dash.headers.get('content-security-policy')).toContain("default-src 'none'");
     const html = await dash.text();
-    expect(html).not.toMatch(/https?:\/\/cdn\./i);
+    expect(html).not.toMatch(/https?:\/\/(cdn\.|fonts\.googleapis\.com)/i);
+    expect(html).not.toMatch(/\sonclick=/i);
+    expect(html).toContain('viewBox="0 0 32 32"');
+    expect(html).toContain('kpi-grid');
+    expect(html).toContain('data-filter="uncertain"');
+    expect(html).toContain('id="copyDiagBtn"');
 
     // 8. Narrow CORS preflight works for verified chrome-extension:// pairing exchange and blocks web origins
     const extOrigin = 'chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';

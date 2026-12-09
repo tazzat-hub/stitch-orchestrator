@@ -199,3 +199,44 @@ test('1-click localhost pairing opens approval tab, polls until approved, and co
 
   client.disconnect('disabled');
 });
+
+test('duplicate start() or connect() never leaves two competing sockets or a reconnect loop', async () => {
+  const { FakeWS, sockets } = fakeWsFactory();
+  const store = {};
+  const client = createGatewayClient({
+    coordinator: {},
+    chrome: {
+      storage: {
+        local: {
+          async get(k) { return { [k]: store[k] }; },
+          async set(o) { Object.assign(store, o); }
+        }
+      }
+    },
+    WebSocketImpl: FakeWS
+  });
+
+  await client.configure({
+    gatewayUrl: 'ws://127.0.0.1:47831/ws',
+    browserSessionId: 'bs_dup',
+    token: 'tok_dup',
+    remoteEnabled: true
+  });
+  await new Promise(r => setImmediate(r));
+  sockets[0].receive({ type: 'hello_ack', payload: { ok: true } });
+  assert.equal(client.getStatus().status, 'connected');
+
+  // Calling start() while already connected must be a no-op
+  await client.start();
+  assert.equal(sockets.length, 1);
+
+  // Explicit reconnect closes/detaches socket 0 quietly so stale onclose cannot clobber socket 1
+  client.connect();
+  await new Promise(r => setImmediate(r));
+  assert.equal(sockets.length, 2);
+  assert.equal(sockets[0].readyState, 3);
+  sockets[1].receive({ type: 'hello_ack', payload: { ok: true } });
+  assert.equal(client.getStatus().status, 'connected');
+
+  client.disconnect('disabled');
+});

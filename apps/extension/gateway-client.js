@@ -171,19 +171,25 @@
       reconnectTimer = setTimeout(() => connect(), base + jitter);
     }
 
+    function closeSocketQuietly(sock) {
+      if (!sock) return;
+      try {
+        sock.onopen = null;
+        sock.onclose = null;
+        sock.onerror = null;
+        sock.onmessage = null;
+        sock.close();
+      } catch {
+        // Ignore close errors.
+      }
+    }
+
     function disconnect(nextStatus = 'disconnected') {
       clearTimers();
       if (ws) {
-        try {
-          ws.onopen = null;
-          ws.onclose = null;
-          ws.onerror = null;
-          ws.onmessage = null;
-          ws.close();
-        } catch {
-          // Ignore close errors.
-        }
+        const prev = ws;
         ws = null;
+        closeSocketQuietly(prev);
       }
       setStatus(nextStatus);
     }
@@ -207,6 +213,13 @@
         return;
       }
 
+      // Close and detach any previous socket cleanly so two sockets can never fight over one sessionId.
+      if (ws) {
+        const prev = ws;
+        ws = null;
+        closeSocketQuietly(prev);
+      }
+
       setStatus('connecting');
       const socket = new WebSocketImpl(config.gatewayUrl);
       ws = socket;
@@ -226,6 +239,7 @@
       };
 
       socket.onmessage = event => {
+        if (ws !== socket) return;
         let msg;
         try {
           msg = JSON.parse(event.data);
@@ -255,10 +269,12 @@
       };
 
       socket.onerror = () => {
+        if (ws !== socket) return;
         lastError = 'Gateway WebSocket error.';
       };
 
       socket.onclose = () => {
+        if (ws !== socket) return;
         ws = null;
         if (config.remoteEnabled) {
           setStatus('disconnected', lastError || 'Gateway connection closed.');
@@ -423,6 +439,9 @@
     async function start() {
       await loadConfig();
       if (config.remoteEnabled && config.token) {
+        if (ws && (ws.readyState === 0 || ws.readyState === 1)) {
+          return;
+        }
         connect();
       } else {
         setStatus('disabled');

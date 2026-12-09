@@ -570,8 +570,10 @@ export function createGateway(opts: GatewayOptions = {}): GatewayInstance {
       reply.raw.write(`id: ${ev.id}\nevent: ${ev.type}\ndata: ${JSON.stringify(ev)}\n\n`);
     };
 
-    for (const past of store.listEventsSince(afterId)) {
-      writeEvent(past);
+    if (q.liveOnly !== '1') {
+      for (const past of store.listEventsSince(afterId)) {
+        writeEvent(past);
+      }
     }
 
     const listener = (ev: JobEventRecord) => writeEvent(ev);
