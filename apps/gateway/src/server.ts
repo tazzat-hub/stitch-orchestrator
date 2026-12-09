@@ -82,6 +82,8 @@ export function createGateway(opts: GatewayOptions = {}): GatewayInstance {
     bodyLimit: 256 * 1024
   });
 
+  const CHROME_EXT_ORIGIN_RE = /^chrome-extension:\/\/[a-p]{32}$/;
+
   // Strict Host (anti-DNS-rebinding) + Origin (anti-CSRF) protection on every HTTP request
   app.addHook('onRequest', async (req, reply) => {
     const hostOk = isLoopbackHostHeader(req.headers.host, allowLan);
@@ -90,7 +92,8 @@ export function createGateway(opts: GatewayOptions = {}): GatewayInstance {
         error: createStructuredError('ACCESS_DENIED', 'Rejected non-loopback Host header (DNS rebinding protection).')
       });
     }
-    const originOk = isAllowedOrigin(req.headers.origin, actualPort, allowLan);
+    const origin = req.headers.origin;
+    const originOk = isAllowedOrigin(origin, actualPort, allowLan);
     if (!originOk) {
       return reply.code(403).send({
         error: createStructuredError('ACCESS_DENIED', 'Rejected disallowed cross-origin request.')
@@ -99,6 +102,20 @@ export function createGateway(opts: GatewayOptions = {}): GatewayInstance {
     reply.header('X-Content-Type-Options', 'nosniff');
     reply.header('X-Frame-Options', 'DENY');
     reply.header('Referrer-Policy', 'no-referrer');
+
+    // Narrow CORS strictly for verified chrome-extension:// pairing exchange (never '*' and never other routes)
+    const pathname = (req.raw.url || '').split('?')[0];
+    if (pathname === '/api/v1/pairing/exchange' && origin && CHROME_EXT_ORIGIN_RE.test(origin)) {
+      reply.header('Access-Control-Allow-Origin', origin);
+      reply.header('Vary', 'Origin');
+      if (req.method === 'OPTIONS') {
+        reply.header('Access-Control-Allow-Methods', 'POST, OPTIONS');
+        reply.header('Access-Control-Allow-Headers', 'Content-Type');
+        reply.header('Access-Control-Allow-Private-Network', 'true');
+        reply.header('Access-Control-Max-Age', '600');
+        return reply.code(204).send();
+      }
+    }
   });
 
   // Optional local operational dashboard (HTML shell; data endpoints require auth)

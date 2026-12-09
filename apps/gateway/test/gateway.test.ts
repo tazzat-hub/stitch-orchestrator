@@ -334,5 +334,22 @@ describe('Gateway M3: Streamable HTTP MCP, durable jobs, security, and fault inj
     expect(dash.headers.get('content-security-policy')).toContain("default-src 'none'");
     const html = await dash.text();
     expect(html).not.toMatch(/https?:\/\/cdn\./i);
+
+    // 8. Narrow CORS preflight works for verified chrome-extension:// pairing exchange and blocks web origins
+    const extOrigin = 'chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    const preflight = await fetch(`${started.url}/api/v1/pairing/exchange`, {
+      method: 'OPTIONS',
+      headers: { Origin: extOrigin, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type' }
+    });
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get('access-control-allow-origin')).toBe(extOrigin);
+    expect(preflight.headers.get('vary')).toBe('Origin');
+
+    const badPreflight = await fetch(`${started.url}/api/v1/pairing/exchange`, {
+      method: 'OPTIONS',
+      headers: { Origin: 'https://evil.example', 'Access-Control-Request-Method': 'POST' }
+    });
+    expect(badPreflight.status).toBe(403);
+    expect(badPreflight.headers.get('access-control-allow-origin')).toBeNull();
   });
 });
