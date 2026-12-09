@@ -49,11 +49,49 @@ export class JobEngine {
     if (!job) return;
     const type = typeof raw.type === 'string' ? raw.type : 'extension_event';
     const nextEvents = Array.isArray(raw.events) ? raw.events.filter((x): x is string => typeof x === 'string') : job.events;
-    const ev = this.store.appendEvent(job.jobId, job.projectId, type, job.state, {
+    const observedNodeIds = Array.isArray(raw.observedNodeIds)
+      ? raw.observedNodeIds.filter((x): x is string => typeof x === 'string')
+      : job.observedNodeIds;
+
+    // Apply post-send lifecycle transitions reported by the extension observer
+    const LIFECYCLE_STATES = new Set<JobState>([
+      'generating',
+      'reconciling',
+      'waiting_for_prerequisite',
+      'observation_interrupted',
+      'completion_uncertain',
+      'failed'
+    ]);
+    const rawState = typeof raw.state === 'string' ? (raw.state as JobState) : null;
+    let nextState: JobState = job.state;
+    if (
+      rawState &&
+      LIFECYCLE_STATES.has(rawState) &&
+      ['send_dispatched', 'generating', 'observation_interrupted'].includes(job.state)
+    ) {
+      nextState = rawState;
+    }
+
+    const patch: Parameters<GatewayStore['updateJob']>[1] = {
+      events: nextEvents,
+      observedNodeIds,
+      state: nextState
+    };
+    if (raw.error && typeof raw.error === 'object' && (nextState === 'failed' || nextState === 'completion_uncertain')) {
+      patch.error = raw.error as StructuredError;
+    }
+
+    this.store.updateJob(job.jobId, patch);
+    if (nextState === 'failed' || nextState === 'waiting_for_prerequisite') {
+      this.store.releaseProjectLock(job.projectId, undefined, { jobId: job.jobId });
+    }
+    const ev = this.store.appendEvent(job.jobId, job.projectId, type, nextState, {
       sessionId,
-      events: nextEvents
+      ...(observedNodeIds.length > 0 ? { observedNodeIds } : {}),
+      ...(typeof raw.outcomeKind === 'string' ? { outcomeKind: raw.outcomeKind } : {}),
+      ...(typeof raw.reason === 'string' ? { reason: raw.reason } : {}),
+      ...(typeof raw.confidence === 'string' ? { confidence: raw.confidence } : {})
     });
-    this.store.updateJob(job.jobId, { events: nextEvents });
     this.emitEvent(ev);
   }
 
@@ -298,14 +336,17 @@ export class JobEngine {
     return { ok: true, job: updated };
   }
 
-  async waitForJob(jobId: string, timeoutMs = 30000): Promise<{
+  async waitForJob(jobId: string, timeoutMs = 30000, opts: { stopOnReconciling?: boolean } = {}): Promise<{
     job: JobRecord | null;
     timedOut: boolean;
   }> {
     const bounded = Math.max(100, Math.min(300000, timeoutMs));
+    const stopOnReconciling = opts.stopOnReconciling !== false;
+    const isDone = (state: JobState) => isTerminalJobState(state) || (stopOnReconciling && state === 'reconciling');
+
     const current = this.store.getJob(jobId);
     if (!current) return { job: null, timedOut: false };
-    if (isTerminalJobState(current.state)) {
+    if (isDone(current.state)) {
       return { job: current, timedOut: false };
     }
 
@@ -317,7 +358,7 @@ export class JobEngine {
       };
       const onEvent = () => {
         const latest = this.store.getJob(jobId);
-        if (!latest || isTerminalJobState(latest.state)) {
+        if (!latest || isDone(latest.state)) {
           done(false);
         }
       };

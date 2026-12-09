@@ -227,3 +227,51 @@ test('Invalid project IDs fail closed without opening arbitrary URLs', async () 
   assert.equal(res.ok, false);
   assert.equal(h.calls.some(c => c[0] === 'create'), false);
 });
+
+test('Post-send observation loop emits generation_started and generation_observed with new node IDs', async () => {
+  const observer = require('../observer.js');
+  const snapshots = [
+    // Baseline before Send
+    { ts: 1, url: 'https://stitch.google.com/projects/demo1', hidden: false, editorPresent: true, editorEmpty: false, stopVisible: false, busyVisible: false, quotaDetected: false, errorDetected: false, clarifyingQuestions: false, nodeIds: ['node_1001'], nodeCount: 1 },
+    // Immediate after Send
+    { ts: 2, url: 'https://stitch.google.com/projects/demo1', hidden: false, editorPresent: true, editorEmpty: true, stopVisible: true, busyVisible: false, quotaDetected: false, errorDetected: false, clarifyingQuestions: false, nodeIds: ['node_1001'], nodeCount: 1 },
+    // Poll 1: actively generating
+    { ts: 3, url: 'https://stitch.google.com/projects/demo1', hidden: false, editorPresent: true, editorEmpty: true, stopVisible: true, busyVisible: false, quotaDetected: false, errorDetected: false, clarifyingQuestions: false, nodeIds: ['node_1001'], nodeCount: 1 },
+    // Poll 2: finished + new screen node_1003 appeared
+    { ts: 4, url: 'https://stitch.google.com/projects/demo1', hidden: false, editorPresent: true, editorEmpty: true, stopVisible: false, busyVisible: false, quotaDetected: false, errorDetected: false, clarifyingQuestions: false, nodeIds: ['node_1001', 'node_1003'], nodeCount: 2 }
+  ];
+  let snapIdx = 0;
+  const h = createHarness();
+  const origSend = h.chrome.tabs.sendMessage;
+  h.chrome.tabs.sendMessage = async (tabId, msg, opts) => {
+    if (msg.stitch === 'observeSnapshot') {
+      return snapshots[Math.min(snapIdx++, snapshots.length - 1)];
+    }
+    return origSend(tabId, msg, opts);
+  };
+  const emitted = [];
+  const coord = createCoordinator({
+    chrome: h.chrome,
+    model,
+    core,
+    observer,
+    observeIntervalMs: 15,
+    onEvent: e => emitted.push(e)
+  });
+
+  const res = await coord.runPrepare({
+    source: 'remote',
+    projectId: 'demo1',
+    prompt: 'Design @0001 in light mode',
+    autoSubmit: true
+  });
+  assert.equal(res.ok, true);
+  assert.equal(res.job.state, 'send_dispatched');
+
+  await new Promise(r => setTimeout(r, 90));
+  const types = emitted.map(e => e.type);
+  assert.ok(types.includes('generation_started'), `expected generation_started in ${types.join(',')}`);
+  assert.ok(types.includes('generation_observed'), `expected generation_observed in ${types.join(',')}`);
+  const obsEvent = emitted.find(e => e.type === 'generation_observed');
+  assert.deepEqual(obsEvent.observedNodeIds, ['node_1003']);
+});

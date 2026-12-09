@@ -2,7 +2,7 @@
 // execution coordinator, and manages the opt-in local gateway WebSocket client.
 if (typeof importScripts === 'function') {
   try {
-    importScripts('core.js', 'panel-model.js', 'coordinator.js', 'gateway-client.js');
+    importScripts('core.js', 'panel-model.js', 'observer.js', 'coordinator.js', 'gateway-client.js');
   } catch (e) {
     console.error('Stitch Orchestrator: failed to load background modules:', e);
   }

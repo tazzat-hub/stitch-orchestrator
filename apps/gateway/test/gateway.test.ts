@@ -352,4 +352,87 @@ describe('Gateway M3: Streamable HTTP MCP, durable jobs, security, and fault inj
     expect(badPreflight.status).toBe(403);
     expect(badPreflight.headers.get('access-control-allow-origin')).toBeNull();
   });
+
+  it('wakes browser_wait_for_generation automatically when extension emits generation_observed over WS', async () => {
+    const gw = createGateway({ port: 0, dbPath: ':memory:' });
+    const started = await gw.start();
+    cleanup.push(() => gw.stop());
+
+    let extWs: WebSocket | null = null;
+    let extSessionId = '';
+    const sim = await connectSimExtension(started.url, gw.agentToken!, (msg, ws) => {
+      extWs = ws;
+      if (msg.type === 'prepare_prompt') {
+        const p = msg.payload as Record<string, unknown>;
+        ws.send(JSON.stringify({
+          protocolVersion: PROTOCOL_VERSION,
+          messageId: `reply-${msg.commandId}`,
+          commandId: msg.commandId,
+          inReplyTo: msg.messageId,
+          sessionId: extSessionId,
+          type: 'command_result',
+          payload: {
+            ok: true,
+            job: {
+              jobId: p.jobId,
+              state: 'send_dispatched',
+              promptSubmitted: true,
+              chips: [{ id: 'node_1001', label: '0001 Overview' }],
+              skipped: [],
+              events: ['Send clicked once.'],
+              tabId: 77
+            }
+          }
+        }));
+        setTimeout(() => {
+          ws.send(JSON.stringify({
+            protocolVersion: PROTOCOL_VERSION,
+            messageId: 'ev-start',
+            sessionId: extSessionId,
+            type: 'job_event',
+            payload: { jobId: p.jobId, type: 'generation_started', state: 'generating', reason: 'Stop active' }
+          }));
+        }, 25);
+        setTimeout(() => {
+          ws.send(JSON.stringify({
+            protocolVersion: PROTOCOL_VERSION,
+            messageId: 'ev-done',
+            sessionId: extSessionId,
+            type: 'job_event',
+            payload: {
+              jobId: p.jobId,
+              type: 'generation_observed',
+              state: 'reconciling',
+              outcomeKind: 'screens_observed',
+              observedNodeIds: ['node_2002'],
+              confidence: 'high'
+            }
+          }));
+        }, 60);
+      }
+    });
+    extSessionId = sim.browserSessionId;
+
+    const client = await createMcpClient(started.url, gw.agentToken!);
+    const sub = await client.callTool({
+      name: 'browser_submit_prompt',
+      arguments: {
+        projectId: 'demo_wait',
+        prompt: 'Design @0001 in light mode',
+        idempotencyKey: 'wait-ev-1'
+      }
+    });
+    const subBody = JSON.parse((sub.content as Array<{ text: string }>)[0]!.text);
+    expect(subBody.job.state).toBe('send_dispatched');
+
+    const waited = await client.callTool({
+      name: 'browser_wait_for_generation',
+      arguments: { jobId: subBody.job.jobId, timeoutMs: 5000 }
+    });
+    const waitBody = JSON.parse((waited.content as Array<{ text: string }>)[0]!.text);
+    expect(waitBody.timedOut).toBe(false);
+    expect(waitBody.job.state).toBe('reconciling');
+    expect(waitBody.job.observedNodeIds).toEqual(['node_2002']);
+    expect(extWs).not.toBeNull();
+  });
 });

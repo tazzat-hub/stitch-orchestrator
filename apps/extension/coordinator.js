@@ -10,8 +10,10 @@
     const chromeApi = deps.chrome || globalThis.chrome;
     const model = deps.model || globalThis.StitchPanelModel;
     const core = deps.core || globalThis.StitchCore;
+    const observer = deps.observer || globalThis.StitchObserver;
     const now = deps.now || (() => Date.now());
     const emit = deps.onEvent || (() => {});
+    const observeIntervalMs = deps.observeIntervalMs ?? 2000;
 
     // Active per-project locks: projectId -> { jobId, source, owner, startedAt, uncertain }
     const locks = new Map();
@@ -23,6 +25,8 @@
     const jobs = new Map();
     // Active poll timers by jobId
     const timers = new Map();
+    // Active post-send observation loops by jobId
+    const observers = new Map();
     let hydrated = false;
 
     function projectPathFor(projectId) {
@@ -384,6 +388,115 @@
       return { ok: true, released: true, previousJobId: current.jobId };
     }
 
+    function stopObservationLoop(jobId) {
+      const handle = observers.get(jobId);
+      if (handle) {
+        clearInterval(handle);
+        observers.delete(jobId);
+      }
+    }
+
+    function startObservationLoop(job, baselineObs, deadlineMs = 180000) {
+      if (!observer?.classifyTransition || !baselineObs) return;
+      stopObservationLoop(job.jobId);
+      const deadline = now() + Math.max(5000, Math.min(600000, deadlineMs));
+      let history = { accepted: false, sawRunning: false };
+      let lastState = job.state;
+      let settledPolls = 0;
+      let inFlight = false;
+
+      const handle = setInterval(async () => {
+        if (inFlight) return;
+        inFlight = true;
+        try {
+          if (now() >= deadline) {
+            stopObservationLoop(job.jobId);
+            job.state = 'completion_uncertain';
+            job.error = structuredError('COMPLETION_UNCERTAIN', 'generation', 'Observation deadline expired before a reliable terminal signal was observed.', {
+              sideEffectStatus: 'observed',
+              safeToRetry: false
+            });
+            pushJobEvent(job, 'generation_timed_out', { error: job.error });
+            await persist();
+            return;
+          }
+
+          const obs = await observeJob(job.jobId);
+          if (!obs.ok || !obs.snapshot) {
+            // Transient frame unavailability; keep waiting until deadline unless tab closed
+            if (obs.error?.code === 'TAB_CLOSED' || obs.error?.code === 'TARGET_CHANGED') {
+              stopObservationLoop(job.jobId);
+              job.state = 'observation_interrupted';
+              pushJobEvent(job, 'observation_interrupted', { error: obs.error });
+              await persist();
+            }
+            return;
+          }
+
+          const cls = observer.classifyTransition(baselineObs, obs.snapshot, history);
+          history = {
+            accepted: Boolean(history.accepted || cls.accepted),
+            sawRunning: Boolean(history.sawRunning || cls.sawRunning)
+          };
+          const newNodeIds = Array.isArray(cls.newNodeIds) ? cls.newNodeIds : [];
+
+          if (cls.state === 'generating') {
+            settledPolls = 0;
+            if (lastState !== 'generating') {
+              lastState = 'generating';
+              job.state = 'generating';
+              pushJobEvent(job, 'generation_started', { reason: cls.reason, confidence: cls.confidence, observedNodeIds: newNodeIds });
+              await persist();
+            }
+            return;
+          }
+
+          if (cls.state === 'waiting_for_prerequisite') {
+            stopObservationLoop(job.jobId);
+            job.state = 'waiting_for_prerequisite';
+            pushJobEvent(job, 'generation_clarifying_questions', { outcomeKind: cls.outcomeKind, reason: cls.reason, observedNodeIds: newNodeIds });
+            await persist();
+            return;
+          }
+
+          if (cls.state === 'failed') {
+            stopObservationLoop(job.jobId);
+            job.state = 'failed';
+            job.error = structuredError(cls.errorCode || 'GENERATION_FAILED', 'generation', cls.reason, {
+              sideEffectStatus: 'observed',
+              safeToRetry: false
+            });
+            pushJobEvent(job, 'generation_failed', { error: job.error, reason: cls.reason });
+            await persist();
+            return;
+          }
+
+          if (cls.state === 'reconciling') {
+            settledPolls++;
+            // Require 2 consecutive settled polls so multi-screen Stitch updates finish settling
+            if (settledPolls >= 2 || newNodeIds.length > 0) {
+              stopObservationLoop(job.jobId);
+              job.state = 'reconciling';
+              job.observedNodeIds = newNodeIds;
+              pushJobEvent(job, 'generation_observed', {
+                outcomeKind: cls.outcomeKind,
+                confidence: cls.confidence,
+                reason: cls.reason,
+                observedNodeIds: newNodeIds
+              });
+              await persist();
+            }
+          }
+        } catch {
+          // Non-fatal; continue until bounded deadline.
+        } finally {
+          inFlight = false;
+        }
+      }, observeIntervalMs);
+
+      observers.set(job.jobId, handle);
+    }
+
     async function runPrepare(req) {
       await hydrate();
       if (req.commandId && commandJobs.has(req.commandId)) {
@@ -621,13 +734,14 @@
           job.promptSubmitted = true;
           job.safeToRetry = false;
           pushJobEvent(job, 'send_dispatched', { chips: job.chips, skipped: job.skipped, events: job.events });
-          // Capture immediate post-send observer snapshot if available
+          // Capture immediate post-send observer snapshot and launch bounded background observation loop
           try {
             const afterObs = await sendToFrame(targetDest, 'observeSnapshot');
             job.observation = { baseline: baselineObs, latest: afterObs };
           } catch {
             job.observation = { baseline: baselineObs, latest: null };
           }
+          startObservationLoop(job, baselineObs, req.observeDeadlineMs || 180000);
         } else {
           job.state = 'prepared';
           job.sideEffectStatus = 'none';
@@ -715,6 +829,7 @@
         return { ok: false, error: structuredError('PROJECT_NOT_FOUND', 'recovery', `Unknown job ${jobId}.`) };
       }
       if (['send_dispatched', 'generating', 'reconciling', 'completed', 'submission_uncertain'].includes(job.state)) {
+        stopObservationLoop(jobId);
         return {
           ok: true,
           monitoringOnly: true,
