@@ -328,7 +328,7 @@ describe('Gateway M3: Streamable HTTP MCP, durable jobs, security, and fault inj
     });
     expect(denied.status).toBe(403);
 
-    // 7. Local dashboard serves HTML with strict CSP, inline SVG brand icon, KPI strip, filters, and zero external CDNs or inline handlers
+    // 7. Local dashboard serves HTML with strict CSP, inline SVG brand icon, KPI strip, filters, docs links, and zero external CDNs or inline handlers
     const dash = await fetch(`${started.url}/`);
     expect(dash.status).toBe(200);
     expect(dash.headers.get('content-security-policy')).toContain("default-src 'none'");
@@ -337,8 +337,11 @@ describe('Gateway M3: Streamable HTTP MCP, durable jobs, security, and fault inj
     expect(html).not.toMatch(/\sonclick=/i);
     expect(html).toContain('viewBox="0 0 32 32"');
     expect(html).toContain('kpi-grid');
+    expect(html).toContain('detail-stats');
     expect(html).toContain('data-filter="uncertain"');
     expect(html).toContain('id="copyDiagBtn"');
+    expect(html).toContain('https://github.com/Tazzat-Lab/stitch-orchestrator');
+    expect(html).toContain('docs/GETTING-STARTED.md');
 
     // 8. Narrow CORS preflight works for verified chrome-extension:// pairing exchange and blocks web origins
     const extOrigin = 'chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';

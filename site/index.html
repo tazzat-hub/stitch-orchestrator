@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Standalone Chrome extension and optional Streamable HTTP MCP gateway for reliable Google Stitch prompt orchestration, native @NNNN mention verification, and AI coding agent automation.">
+<title>Stitch Orchestrator — Chrome Extension &amp; MCP Gateway Guide</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#202123;
+  --surface-lowest:#1b1c1e;
+  --surface-low:#252628;
+  --surface:#292a2c;
+  --surface-high:#303134;
+  --border:#36373a;
+  --border-strong:#45464a;
+  --text:#f1f1f1;
+  --secondary:#b4b5b9;
+  --muted:#85868b;
+  --primary:#eeeef0;
+  --on-primary:#202123;
+  --lavender:#a69af5;
+  --violet:#8065b6;
+  --cyan-bg:#1a2b33;
+  --cyan-border:#416777;
+  --cyan-text:#9ed6eb;
+  --ok-bg:#182c25;
+  --ok-border:#2b5243;
+  --ok-text:#8be0b5;
+  --warn-bg:#2c261b;
+  --warn-border:#5b4b2a;
+  --warn-text:#e8c68a;
+  --err-bg:#3a2324;
+  --err-border:#6b3436;
+  --err-text:#f2a3a3;
+  --ease:cubic-bezier(0.2,0,0,1);
+  --font-sans:"Segoe UI",Roboto,system-ui,-apple-system,sans-serif;
+  --font-mono:"Cascadia Code",Consolas,ui-monospace,SFMono-Regular,monospace;
+  background:var(--bg);
+  color:var(--text);
+  font:14px/1.6 var(--font-sans);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;padding:0;-webkit-font-smoothing:antialiased}
+a{color:var(--lavender);text-decoration:none}
+a:hover{text-decoration:underline}
+code{font-family:var(--font-mono);font-size:12.5px;color:#dad4ff;background:var(--surface);padding:1px 6px;border-radius:6px;border:1px solid var(--border)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+
+/* Sticky top nav */
+.topbar{position:sticky;top:0;z-index:20;background:rgba(32,33,35,0.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.topbar-inner{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;flex-wrap:wrap}
+.brand{display:inline-flex;align-items:center;gap:10px;color:var(--text);font-weight:600;font-size:15px}
+.brand:hover{text-decoration:none}
+.brand-box{width:34px;height:34px;border-radius:10px;background:var(--surface);border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center}
+.brand-box svg{width:22px;height:22px}
+.nav{display:flex;align-items:center;gap:18px;flex-wrap:wrap;font-size:13px}
+.nav a{color:var(--secondary)}
+.nav a:hover{color:var(--text);text-decoration:none}
+
+/* Buttons & pills */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:999px;font:500 13px/18px var(--font-sans);border:1px solid var(--border);background:var(--surface);color:var(--text);text-decoration:none;cursor:pointer;transition:background 150ms var(--ease),border-color 150ms var(--ease)}
+.btn:hover{background:var(--surface-high);border-color:var(--border-strong);text-decoration:none}
+.btn.primary{background:var(--primary);color:var(--on-primary);border-color:var(--primary);font-weight:600}
+.btn.primary:hover{background:#ffffff;border-color:#ffffff}
+.btn.lavender{background:var(--lavender);color:var(--on-primary);border-color:var(--lavender);font-weight:600}
+.btn.lavender:hover{background:#b8aefa;border-color:#b8aefa}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:500;border:1px solid var(--border);background:var(--surface);color:var(--secondary)}
+.pill.ok{background:var(--ok-bg);border-color:var(--ok-border);color:var(--ok-text)}
+.pill.info{background:var(--cyan-bg);border-color:var(--cyan-border);color:var(--cyan-text)}
+.pill.lav{color:var(--lavender)}
+.pill.warn{background:var(--warn-bg);border-color:var(--warn-border);color:var(--warn-text)}
+
+/* Hero */
+.hero{padding:52px 0 36px;border-bottom:1px solid var(--border);background:radial-gradient(60% 80% at 50% 0%,rgba(166,154,245,0.09) 0%,transparent 70%)}
+.hero-inner{display:flex;flex-direction:column;gap:18px;max-width:780px}
+.hero h1{margin:0;font-size:clamp(28px,4.5vw,40px);line-height:1.15;letter-spacing:-0.4px;font-weight:600}
+.hero p{margin:0;font-size:15.5px;color:var(--secondary);max-width:680px}
+.cta-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+
+/* Sections & cards */
+section{padding:38px 0;border-bottom:1px solid var(--border)}
+section:last-of-type{border-bottom:0}
+h2{margin:0 0 8px;font-size:21px;line-height:1.3;font-weight:600;letter-spacing:-0.2px}
+h3{margin:0 0 8px;font-size:15px;line-height:1.35;font-weight:600}
+.lead{margin:0 0 20px;color:var(--secondary);font-size:14px;max-width:740px}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.card{background:var(--surface-low);border:1px solid var(--border);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.card.accent{border-color:var(--lavender);background:radial-gradient(90% 110% at 10% 0%,rgba(166,154,245,0.08) 0%,transparent 65%),var(--surface-low)}
+.card p{margin:0;color:var(--secondary);font-size:13.5px}
+.steps{margin:0;padding-left:20px;color:var(--secondary);display:flex;flex-direction:column;gap:8px;font-size:13.5px}
+.steps strong{color:var(--text)}
+
+/* Code blocks with copy */
+.code-block{position:relative;background:var(--surface-lowest);border:1px solid var(--border);border-radius:12px;padding:12px 14px;overflow-x:auto}
+.code-block pre{margin:0;font:12.5px/1.55 var(--font-mono);color:#e4e0ff;white-space:pre}
+.copy-btn{position:absolute;top:8px;right:8px;padding:4px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--border);color:var(--secondary);font:500 11px/15px var(--font-sans);cursor:pointer}
+.copy-btn:hover{color:var(--text);border-color:var(--border-strong)}
+
+/* Tables */
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:14px;background:var(--surface-low)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{color:var(--secondary);font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.4px;background:var(--surface)}
+
+footer{padding:26px 0 42px;color:var(--muted);font-size:12.5px;border-top:1px solid var(--border)}
+.foot-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+@media(max-width:860px){
+  .grid-2,.grid-3{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="#top">
+      <span class="brand-box" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="5" y="6" width="13" height="15" rx="3" stroke="#B4B5B9" stroke-width="2"/>
+          <rect x="14" y="11" width="13" height="15" rx="3" fill="#202123" stroke="#F1F1F1" stroke-width="2"/>
+          <path d="M11.5 13.5L20.5 18.5" stroke="#A69AF5" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="20.5" cy="18.5" r="2" fill="#A69AF5"/>
+        </svg>
+      </span>
+      <span>Stitch Orchestrator</span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="#modes">Modes</a>
+      <a href="#standalone">Standalone Guide</a>
+      <a href="#examples">Examples</a>
+      <a href="#agent-mcp">AI Agent MCP</a>
+      <a href="#safety">Safety</a>
+      <a href="https://github.com/Tazzat-Lab/stitch-orchestrator" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero">
+    <div class="wrap hero-inner">
+      <div class="cta-row">
+        <span class="pill ok">Standalone Chrome Extension</span>
+        <span class="pill info">Optional Streamable HTTP MCP</span>
+        <span class="pill lav">Google Stitch DESIGN_V2 Ready</span>
+      </div>
+      <h1>Reliable prompt orchestration for Google Stitch</h1>
+      <p>Use the Chrome extension completely standalone for verified <code>@0001</code> native screen mentions and multiline prompts, or pair it with the local Streamable HTTP MCP gateway to automate Stitch from Claude Code, Codex, and Antigravity.</p>
+      <div class="cta-row">
+        <a class="btn primary" href="#standalone">Start with Chrome Extension</a>
+        <a class="btn lavender" href="#agent-mcp">Connect AI Agents (MCP)</a>
+        <a class="btn" href="https://github.com/Tazzat-Lab/stitch-orchestrator/releases" target="_blank" rel="noopener noreferrer">Download Release</a>
+      </div>
+    </div>
+  </div>
+
+  <section id="modes">
+    <div class="wrap">
+      <h2>Two ways to use Stitch Orchestrator</h2>
+      <p class="lead">Install the Chrome extension first. It works offline with zero extra tools. Add the local MCP gateway only if you want coding agents to drive Stitch automatically.</p>
+      <div class="grid-2">
+        <article class="card">
+          <div><span class="pill ok">No Node.js · No Gateway</span></div>
+          <h3>1. Standalone Chrome Extension</h3>
+          <p>Works directly in Chrome on any authenticated Google Stitch project tab. Ideal for manual prompt crafting, multi-screen references, and safe editing.</p>
+          <ol class="steps">
+            <li>Discovers all open Google Stitch project tabs across Chrome windows.</li>
+            <li>Replaces exact 4-digit references like <code>@0001</code> with verified native Stitch mention chips.</li>
+            <li>Preserves blank lines, lists, and repeated references without accidentally submitting.</li>
+            <li>Safe <strong>Clear Stitch input</strong> without losing attachments or your local draft.</li>
+          </ol>
+        </article>
+        <article class="card accent">
+          <div><span class="pill info">Claude Code · Codex · Antigravity</span></div>
+          <h3>2. Extension + Local MCP Gateway (Optional)</h3>
+          <p>Complements the official Google Stitch MCP by bridging verified browser-backed generation and editing gaps on <code>DESIGN_V2</code> projects over one shared persistent HTTP endpoint.</p>
+          <ol class="steps">
+            <li>One shared local Streamable HTTP endpoint (<code>http://127.0.0.1:47831/mcp</code>) for all your agents.</li>
+            <li>Popup-independent execution: runs in the Chrome background coordinator even when the popup is closed.</li>
+            <li>Durable SQLite job state, idempotency keys, cooperative project locks, and crash-safe uncertainty guards.</li>
+            <li>Built-in local operational dashboard with 1-click loopback pairing approval.</li>
+          </ol>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="standalone">
+    <div class="wrap">
+      <h2>Standalone Chrome Extension Guide</h2>
+      <p class="lead">Everything you need to use the extension right after installing it from the store or a GitHub Release archive.</p>
+      <div class="grid-2">
+        <article class="card">
+          <h3>Installation</h3>
+          <ol class="steps">
+            <li>Install <strong>Stitch Orchestrator</strong> from the Chrome Web Store (when published) or unzip <code>stitch-orchestrator-extension-*.zip</code> from <a href="https://github.com/Tazzat-Lab/stitch-orchestrator/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.</li>
+            <li>For unpacked installs: open <code>chrome://extensions</code>, enable <strong>Developer mode</strong>, click <strong>Load unpacked</strong>, and select the extracted folder.</li>
+            <li>Pin the extension icon to your Chrome toolbar for one-click access.</li>
+          </ol>
+        </article>
+        <article class="card">
+          <h3>Daily Workflow</h3>
+          <ol class="steps">
+            <li>Open your Google Stitch project in Chrome (make sure you are signed in).</li>
+            <li>Click the <strong>Stitch Orchestrator</strong> icon to open the persistent resizable popup.</li>
+            <li>Select your target project tab, type or paste your prompt with <code>@0001</code> references, and click <strong>Prepare prompt</strong>.</li>
+            <li>Review the verified native chips in Stitch and send (or toggle <strong>Auto-submit</strong> when you want one-click dispatch).</li>
+          </ol>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="examples">
+    <div class="wrap">
+      <h2>Usage Examples</h2>
+      <p class="lead">Stitch Orchestrator preserves your exact prompt wording and formatting. It never rewrites or injects design opinions.</p>
+      <div class="grid-2">
+        <article class="card">
+          <h3>Multi-screen reference prompt</h3>
+          <p>Prefix screen titles in Google Stitch with unique 4-digit IDs (e.g. <code>0001 Overview</code>, <code>0002 Settings</code>), then reference them anywhere in your prompt:</p>
+          <div class="code-block">
+            <button class="copy-btn" type="button" data-copy="ex1">Copy</button>
+            <pre id="ex1">Create screen 0003 Diagnostics matching the layout density of @0001 and the control tokens of @0002.
+
+Requirements:
+- Keep the top header consistent with @0001
+- Reuse the dark charcoal surface elevation from @0002</pre>
+          </div>
+          <p>Both occurrences of <code>@0001</code> and <code>@0002</code> become verified native Stitch chips while preserving line breaks.</p>
+        </article>
+        <article class="card">
+          <h3>Missing-reference policies</h3>
+          <p>Control what happens if a typed <code>@NNNN</code> reference is not found in the active Stitch project:</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Policy</th><th>Behavior</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>keep-literal</code></td><td>Restores missing tokens as literal text and holds for manual review (default).</td></tr>
+                <tr><td><code>send-literal</code></td><td>Restores missing tokens as literal text and permits auto-submit after verification.</td></tr>
+                <tr><td><code>strict</code></td><td>Stops immediately if any reference is missing. Recommended for automated agents.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="agent-mcp">
+    <div class="wrap">
+      <h2>Optional: Connect AI Coding Agents (MCP)</h2>
+      <p class="lead">Requires Node.js 24+ (LTS). Your existing official Google Stitch MCP stays untouched—use official MCP for reads/inventory and Stitch Orchestrator for browser-backed generation.</p>
+
+      <div class="grid-2">
+        <article class="card">
+          <h3>Step 1 — Configure clients &amp; start gateway</h3>
+          <p>Run once to wire Claude Code, Codex, and Antigravity automatically with a local bearer token (existing configs are backed up first):</p>
+          <div class="code-block">
+            <button class="copy-btn" type="button" data-copy="cmdInit">Copy</button>
+            <pre id="cmdInit">npx @stitch-orchestrator/cli init --apply</pre>
+          </div>
+          <p>Start the persistent shared gateway daemon (defaults to <code>http://127.0.0.1:47831</code>):</p>
+          <div class="code-block">
+            <button class="copy-btn" type="button" data-copy="cmdStart">Copy</button>
+            <pre id="cmdStart">npx @stitch-orchestrator/cli start</pre>
+          </div>
+        </article>
+
+        <article class="card">
+          <h3>Step 2 — 1-click pair Chrome extension</h3>
+          <ol class="steps">
+            <li>Open the <strong>Stitch Orchestrator</strong> Chrome extension popup.</li>
+            <li>Expand <strong>Local gateway &amp; pairing</strong> and click <strong>1-click connect (localhost)</strong>.</li>
+            <li>Approve the highlighted pairing request in the local dashboard tab that opens (<code>http://127.0.0.1:47831/</code>).</li>
+            <li>Verify everything end-to-end:</li>
+          </ol>
+          <div class="code-block">
+            <button class="copy-btn" type="button" data-copy="cmdDoctor">Copy</button>
+            <pre id="cmdDoctor">npx @stitch-orchestrator/cli doctor</pre>
+          </div>
+        </article>
+      </div>
+
+      <div class="grid-3" style="margin-top:16px">
+        <article class="card">
+          <h3>Keeping packages updated</h3>
+          <p>Check for newer npm releases and preview or apply upgrades cleanly:</p>
+          <div class="code-block">
+            <button class="copy-btn" type="button" data-copy="cmdUpdate">Copy</button>
+            <pre id="cmdUpdate">npx @stitch-orchestrator/cli update --apply</pre>
+          </div>
+        </article>
+        <article class="card">
+          <h3>Official Stitch MCP + Orchestrator</h3>
+          <p>Keep official Google Stitch MCP for <code>list_projects</code>, <code>list_screens</code>, and <code>download_file</code>. Use Stitch Orchestrator's <code>browser_submit_prompt</code> and <code>browser_wait_for_generation</code> for <code>DESIGN_V2</code> prompts.</p>
+        </article>
+        <article class="card">
+          <h3>Local Operational Dashboard</h3>
+          <p>Visit <code>http://127.0.0.1:47831/</code> while the gateway is running to inspect connected browsers, active project locks, job history, and diagnostics—auto-unlocked on loopback only.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="safety">
+    <div class="wrap">
+      <h2>Safety &amp; Security Boundaries</h2>
+      <p class="lead">Built for local-first developer workflows with explicit consent and crash-safe state transitions.</p>
+      <div class="grid-3">
+        <article class="card">
+          <h3>Loopback-only by default</h3>
+          <p>Binds strictly to <code>127.0.0.1</code> with Host header validation (anti-DNS-rebinding), Origin checks, and explicit <code>HttpOnly; SameSite=Strict</code> + CSRF dashboard sessions.</p>
+        </article>
+        <article class="card">
+          <h3>No blind Send retries</h3>
+          <p>Send intent is persisted to SQLite WAL before clicking Send. If the browser disconnects mid-send, the job enters <code>submission_uncertain</code> and locks the project until reconciled.</p>
+        </article>
+        <article class="card">
+          <h3>Explicit kill switch</h3>
+          <p>Remote MCP execution is off by default in the extension. Unpair or revoke any browser/agent credential in one click to immediately terminate active WebSocket sessions.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-row">
+    <span>Stitch Orchestrator · Independently maintained open-source toolkit (Apache-2.0) · Not affiliated with Google</span>
+    <div class="nav">
+      <a href="https://github.com/Tazzat-Lab/stitch-orchestrator" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://github.com/Tazzat-Lab/stitch-orchestrator/blob/main/docs/GETTING-STARTED.md" target="_blank" rel="noopener noreferrer">Getting Started</a>
+      <a href="https://github.com/Tazzat-Lab/stitch-orchestrator/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security</a>
+      <a href="https://github.com/Tazzat-Lab/stitch-orchestrator/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+document.querySelectorAll('.copy-btn').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const el = document.getElementById(btn.dataset.copy || '');
+    if (!el) return;
+    try {
+      await navigator.clipboard.writeText(el.textContent || '');
+      btn.textContent = 'Copied';
+      setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+    } catch {
+      btn.textContent = 'Failed';
+      setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+    }
+  });
+});
+</script>
+</body>
+</html>

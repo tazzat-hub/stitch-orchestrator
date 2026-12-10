@@ -8,6 +8,10 @@ export interface DashboardRenderOptions {
   csrfToken?: string | null;
 }
 
+const REPO_URL = 'https://github.com/Tazzat-Lab/stitch-orchestrator';
+const DOCS_URL = 'https://github.com/Tazzat-Lab/stitch-orchestrator/blob/main/docs/GETTING-STARTED.md';
+const GUIDE_URL = 'https://github.com/Tazzat-Lab/stitch-orchestrator#readme';
+
 function escapeHtmlAttr(value: string): string {
   return value.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] || ch);
 }
@@ -70,7 +74,10 @@ body{margin:0;padding:20px 24px 36px;max-width:1240px;margin-inline:auto;-webkit
 code{font-family:var(--font-mono);font-size:11.5px;color:#dad4ff}
 h1{font-size:18px;line-height:24px;letter-spacing:-0.1px;font-weight:500;margin:0;white-space:nowrap}
 h2{font-size:14px;line-height:20px;font-weight:500;margin:0}
+h3{font-size:12.5px;line-height:18px;font-weight:600;margin:0;color:var(--text)}
 p{margin:0}
+a{color:var(--lavender);text-decoration:none}
+a:hover{text-decoration:underline}
 .muted{color:var(--secondary);font-size:12px;line-height:17px}
 .sub{color:var(--muted);font-size:11px;line-height:15px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -80,6 +87,9 @@ p{margin:0}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--border)}
 .brand-box{width:36px;height:36px;border-radius:10px;background:var(--surface);border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;flex:none}
 .brand-box svg{width:24px;height:24px;display:block}
+.link-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:var(--surface-low);border:1px solid var(--border);color:var(--secondary);font:500 11.5px/16px var(--font-sans);text-decoration:none;white-space:nowrap;transition:border-color 150ms var(--ease),color 150ms var(--ease),background 150ms var(--ease)}
+.link-btn:hover{color:var(--text);border-color:var(--border-strong);background:var(--surface);text-decoration:none}
+.link-btn svg{width:13px;height:13px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
 /* Pills & status dots */
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;line-height:15px;font-weight:500;letter-spacing:0.1px;padding:3px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--border);color:var(--secondary);white-space:nowrap}
@@ -103,7 +113,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;fl
 /* Buttons & inputs */
 button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:6px 13px;border-radius:999px;background:var(--surface);border:1px solid var(--border);color:var(--text);font:500 12px/16px var(--font-sans);cursor:pointer;white-space:nowrap;transition:background 150ms var(--ease),border-color 150ms var(--ease),color 150ms var(--ease),opacity 150ms var(--ease)}
 button:hover:not(:disabled){background:var(--surface-high);border-color:var(--border-strong)}
-button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--lavender);outline-offset:2px}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--lavender);outline-offset:2px}
 button:disabled{opacity:.45;cursor:not-allowed}
 button svg{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 button.primary{background:var(--primary);color:var(--on-primary);border-color:var(--primary);font-weight:600}
@@ -163,20 +173,50 @@ th,td{text-align:left;padding:9px 10px 9px 2px;border-bottom:1px solid var(--bor
 th{color:var(--secondary);font-size:11px;font-weight:500;letter-spacing:0.1px;white-space:nowrap}
 tr.job-row{cursor:pointer;transition:background 120ms var(--ease)}
 tr.job-row:hover{background:rgba(255,255,255,0.025)}
-tr.job-detail td{background:var(--surface-lowest);padding:10px 12px;border-bottom:1px solid var(--border)}
-.detail-grid{display:flex;flex-direction:column;gap:6px;font-size:11.5px;color:var(--secondary)}
-.detail-events{margin:0;padding-left:16px;color:var(--secondary);display:flex;flex-direction:column;gap:2px}
+tr.job-row.expanded{background:rgba(166,154,245,0.06)}
+tr.job-detail td{background:var(--surface-lowest);padding:14px 16px;border-bottom:1px solid var(--border)}
 
-/* Diagnostics collapsible card */
-details.diag summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none}
-details.diag summary::-webkit-details-marker{display:none}
-.chev{transition:transform 150ms var(--ease);color:var(--secondary)}
-details.diag[open] .chev{transform:rotate(90deg)}
+/* Expanded Job Detail Drawer */
+.detail-box{display:flex;flex-direction:column;gap:12px}
+.detail-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--border);border-radius:10px;background:var(--surface-low);overflow:hidden}
+.detail-stat{padding:10px 14px;display:flex;flex-direction:column;gap:5px;border-right:1px solid var(--border);min-width:0}
+.detail-stat:last-child{border-right:0}
+.detail-k{font-size:10.5px;font-weight:600;letter-spacing:0.55px;text-transform:uppercase;color:var(--muted)}
+.detail-v{font-size:12.5px;font-weight:500;color:var(--text);display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.detail-v.ok{color:var(--ok-text)}
+.detail-v.warn{color:var(--warn-text)}
+.detail-v.err{color:var(--err-text)}
+.detail-v.muted{color:var(--secondary);font-weight:400}
+.detail-err-box{border:1px solid var(--err-border);background:var(--err-bg);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;gap:4px}
+.detail-err-title{font-size:12px;font-weight:600;color:var(--err-text);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.detail-err-msg{font-size:12px;color:var(--text);line-height:17px}
+.detail-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding-top:10px;border-top:1px solid var(--border)}
+.detail-block{display:flex;flex-direction:column;gap:6px;min-width:0}
+.detail-chips{display:flex;flex-wrap:wrap;gap:6px}
+.detail-events-wrap{padding-top:10px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px}
+.detail-events{margin:0;padding-left:18px;color:var(--secondary);display:flex;flex-direction:column;gap:3px;font-size:11.5px;line-height:16px}
+
+/* Collapsible cards (Guide & Diagnostics) */
+details.collapsible summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none}
+details.collapsible summary::-webkit-details-marker{display:none}
+.chev{transition:transform 150ms var(--ease);color:var(--secondary);flex:none}
+details.collapsible[open] .chev{transform:rotate(90deg)}
+.guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.guide-box{background:var(--surface-lowest);border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.guide-steps{margin:0;padding-left:18px;color:var(--secondary);font-size:12px;line-height:18px;display:flex;flex-direction:column;gap:4px}
+.cmd-inline{display:block;margin-top:4px;padding:6px 9px;border-radius:8px;background:var(--surface-low);border:1px solid var(--border);font-family:var(--font-mono);font-size:11.5px;color:#dad4ff;overflow-x:auto;white-space:nowrap}
 pre{margin:12px 0 0;background:var(--surface-lowest);border:1px solid var(--border);border-radius:10px;padding:12px;overflow:auto;max-height:280px;font:11.5px/1.5 var(--font-mono);color:var(--secondary)}
+
+/* Footer */
+footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--border);color:var(--muted);font-size:11.5px}
+.footer-links{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 
 @media(max-width:960px){
   .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .mid-grid{grid-template-columns:1fr}
+  .mid-grid,.guide-grid{grid-template-columns:1fr}
+  .detail-stats,.detail-split{grid-template-columns:1fr}
+  .detail-stat{border-right:0;border-bottom:1px solid var(--border)}
+  .detail-stat:last-child{border-bottom:0}
 }
 @media(max-width:560px){
   body{padding:14px}
@@ -206,6 +246,14 @@ pre{margin:12px 0 0;background:var(--surface-lowest);border:1px solid var(--bord
         <span id="sseDot" class="sse-dot"></span>
         <span id="liveText" class="num">Connecting…</span>
       </div>
+      <a class="link-btn" href="${DOCS_URL}" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span>Docs</span>
+      </a>
+      <a class="link-btn" href="${REPO_URL}" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
+        <span>GitHub</span>
+      </a>
       <button id="refreshBtn" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg>
         <span>Refresh</span>
@@ -232,7 +280,7 @@ pre{margin:12px 0 0;background:var(--surface-lowest);border:1px solid var(--bord
         <span class="kpi-label">Connected Browsers</span>
         <div class="kpi-row">
           <span id="kpiBrowsers" class="kpi-val num">—</span>
-          <span id="kpiBrowsersSub" class="kpi-sub num">checking</span>
+          <span id="kpiBrowsersSub" class="kpi-sub num">Checking</span>
         </div>
       </article>
       <article class="kpi">
@@ -348,7 +396,44 @@ pre{margin:12px 0 0;background:var(--surface-lowest);border:1px solid var(--bord
     </section>
 
     <section class="card">
-      <details id="diagDetails" class="diag">
+      <details id="guideDetails" class="collapsible">
+        <summary>
+          <div class="cluster">
+            <svg class="chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--lavender)" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+            <h2>Quick guide &amp; usage</h2>
+            <span class="muted">Standalone extension or AI agent MCP automation</span>
+          </div>
+          <span class="pill">Docs &amp; setup</span>
+        </summary>
+        <div class="guide-grid">
+          <div class="guide-box">
+            <h3>Standalone Chrome extension (no gateway required)</h3>
+            <ol class="guide-steps">
+              <li>Open any Google Stitch project tab in Chrome and click the <strong>Stitch Orchestrator</strong> toolbar icon.</li>
+              <li>Paste or write your prompt using exact 4-digit screen references like <code>@0001</code> and <code>@0002</code>.</li>
+              <li>Click <strong>Prepare prompt</strong> to insert and verify native mention chips before sending.</li>
+            </ol>
+          </div>
+          <div class="guide-box">
+            <h3>AI agent automation (Claude Code, Codex, Antigravity)</h3>
+            <ol class="guide-steps">
+              <li>Configure your coding agents automatically (preserves existing official Stitch MCP):<code class="cmd-inline">npx @stitch-orchestrator/cli init --apply</code></li>
+              <li>Start this local gateway:<code class="cmd-inline">npx @stitch-orchestrator/cli start</code></li>
+              <li>Open the Chrome extension → <strong>Local gateway &amp; pairing</strong> → click <strong>1-click connect</strong> and approve here.</li>
+            </ol>
+          </div>
+        </div>
+        <div class="cluster" style="margin-top:10px">
+          <a class="link-btn" href="${DOCS_URL}" target="_blank" rel="noopener noreferrer">Getting Started Guide</a>
+          <a class="link-btn" href="${GUIDE_URL}" target="_blank" rel="noopener noreferrer">Project Overview</a>
+          <a class="link-btn" href="${REPO_URL}" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+        </div>
+      </details>
+    </section>
+
+    <section class="card">
+      <details id="diagDetails" class="collapsible">
         <summary>
           <div class="cluster">
             <svg class="chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
@@ -364,6 +449,15 @@ pre{margin:12px 0 0;background:var(--surface-lowest);border:1px solid var(--bord
         <pre id="diagPre">{}</pre>
       </details>
     </section>
+
+    <footer>
+      <span>Stitch Orchestrator Gateway · Local loopback operational UI · Zero external telemetry</span>
+      <div class="footer-links">
+        <a href="${DOCS_URL}" target="_blank" rel="noopener noreferrer">Getting Started</a>
+        <a href="${REPO_URL}" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="${REPO_URL}/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+      </div>
+    </footer>
   </div>
 </div>
 
@@ -414,15 +508,29 @@ function fmtCountdown(expiresAt) {
   return m + ':' + s;
 }
 
+function titleWords(raw) {
+  return String(raw || '').split(/[_\s-]+/).filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
+
+function formatMode(mode) {
+  const m = String(mode || '').toLowerCase();
+  if (m === 'submit') return 'Submit';
+  if (m === 'prepare') return 'Prepare';
+  if (m === 'clear') return 'Clear';
+  return titleWords(mode) || '—';
+}
+
 function stateBadge(state) {
   const s = String(state || '');
-  if (s === 'completed') return '<span class="pill ok">completed</span>';
-  if (s === 'prepared') return '<span class="pill light">prepared</span>';
-  if (s === 'submission_uncertain') return '<span class="pill err">uncertain</span>';
-  if (s === 'failed') return '<span class="pill err">failed</span>';
-  if (s === 'cancelled') return '<span class="pill">cancelled</span>';
-  if (s === 'waiting_for_prerequisite') return '<span class="pill warn">waiting</span>';
-  return '<span class="pill lav">' + esc(s.replace(/_/g, ' ')) + '</span>';
+  if (s === 'completed') return '<span class="pill ok">Completed</span>';
+  if (s === 'prepared') return '<span class="pill light">Prepared</span>';
+  if (s === 'submission_uncertain') return '<span class="pill err">Uncertain</span>';
+  if (s === 'failed') return '<span class="pill err">Failed</span>';
+  if (s === 'cancelled') return '<span class="pill">Cancelled</span>';
+  if (s === 'waiting_for_prerequisite') return '<span class="pill warn">Waiting</span>';
+  if (s === 'send_dispatched') return '<span class="pill lav">Send Dispatched</span>';
+  if (s === 'send_intent_recorded') return '<span class="pill lav">Send Intent</span>';
+  return '<span class="pill lav">' + esc(titleWords(s) || 'Unknown') + '</span>';
 }
 
 function matchesFilter(job, filter) {
@@ -582,7 +690,7 @@ function renderLocks(locks) {
       '<div class="row">' +
         '<div class="cluster">' +
           '<span class="mono" style="color:var(--text)">' + esc(l.projectId) + '</span>' +
-          (l.uncertain ? '<span class="pill err">UNCERTAIN</span>' : '<span class="pill warn">locked</span>') +
+          (l.uncertain ? '<span class="pill err">Uncertain</span>' : '<span class="pill warn">Locked</span>') +
         '</div>' +
         '<span class="muted">' + esc(l.owner) + '</span>' +
       '</div>' +
@@ -613,19 +721,88 @@ function renderCredentials(creds) {
     const shortId = c.id.length > 16 ? c.id.slice(0, 16) + '…' : c.id;
     return '<div class="list-row">' +
       '<div class="list-meta">' +
-        '<span class="' + kindCls + '">' + esc(c.kind) + '</span>' +
+        '<span class="' + kindCls + '">' + esc(titleWords(c.kind)) + '</span>' +
         '<span class="mono truncate" title="' + esc(c.id) + '" style="color:var(--text)">' + esc(shortId) + '</span>' +
-        '<span class="muted truncate" title="' + esc(c.label) + '">' + esc(c.label) + (c.revokedAt ? ' (revoked)' : '') + '</span>' +
+        '<span class="muted truncate" title="' + esc(c.label) + '">' + esc(c.label) + (c.revokedAt ? ' (Revoked)' : '') + '</span>' +
       '</div>' +
       (!c.revokedAt
         ? '<button class="danger" type="button" data-revoke="' + esc(c.id) + '">Revoke</button>'
-        : '<span class="pill">revoked</span>') +
+        : '<span class="pill">Revoked</span>') +
     '</div>';
   }).join('') + '</div>';
 
   $('credsList').querySelectorAll('button[data-revoke]').forEach(btn => {
     btn.addEventListener('click', () => window.revokeCred(btn.dataset.revoke));
   });
+}
+
+function renderJobDetail(j) {
+  const submitted = Boolean(j.promptSubmitted);
+  const submittedTone = submitted ? 'ok' : (j.mode === 'submit' ? 'warn' : 'muted');
+  const submittedBadge = submitted
+    ? '<span class="pill ok">Yes · Sent</span>'
+    : (j.mode === 'submit' ? '<span class="pill warn">No · Not Sent</span>' : '<span class="pill">No · Prepare Only</span>');
+
+  let retryBadge;
+  if (j.safeToRetry) {
+    retryBadge = '<span class="pill ok">Yes · Safe to Retry</span>';
+  } else if (j.state === 'submission_uncertain') {
+    retryBadge = '<span class="pill err">No · Reconcile Required</span>';
+  } else if (submitted) {
+    retryBadge = '<span class="pill warn">No · Already Dispatched</span>';
+  } else {
+    retryBadge = '<span class="pill warn">No</span>';
+  }
+
+  const chips = Array.isArray(j.chips) ? j.chips : [];
+  const nodes = Array.isArray(j.observedNodeIds) ? j.observedNodeIds : [];
+  const evs = Array.isArray(j.events) ? j.events.slice(-8) : [];
+
+  const errHtml = j.error
+    ? '<div class="detail-err-box">' +
+        '<div class="detail-err-title">' +
+          '<span class="pill err">' + esc(j.error.code || 'ERROR') + '</span>' +
+          (j.error.category ? '<span class="sub" style="color:var(--err-text)">' + esc(titleWords(j.error.category)) + '</span>' : '') +
+        '</div>' +
+        '<div class="detail-err-msg">' + esc(j.error.message || 'Operation failed.') + '</div>' +
+        (j.error.userAction ? '<div class="muted" style="color:var(--warn-text)"><strong>Next step:</strong> ' + esc(j.error.userAction) + '</div>' : '') +
+      '</div>'
+    : '';
+
+  return '<tr class="job-detail"><td colspan="6"><div class="detail-box">' +
+    '<div class="detail-stats">' +
+      '<div class="detail-stat">' +
+        '<span class="detail-k">Trace ID</span>' +
+        '<div class="detail-v"><code>' + esc(j.traceId || '—') + '</code></div>' +
+      '</div>' +
+      '<div class="detail-stat">' +
+        '<span class="detail-k">Submitted</span>' +
+        '<div class="detail-v ' + submittedTone + '">' + submittedBadge + '</div>' +
+      '</div>' +
+      '<div class="detail-stat">' +
+        '<span class="detail-k">Safe to Retry</span>' +
+        '<div class="detail-v">' + retryBadge + '</div>' +
+      '</div>' +
+    '</div>' +
+    errHtml +
+    '<div class="detail-split">' +
+      '<div class="detail-block">' +
+        '<span class="detail-k">Verified Chips (' + esc(String(chips.length)) + ')</span>' +
+        (chips.length
+          ? '<div class="detail-chips">' + chips.map(c => '<span class="pill lav">' + esc(c.label || c.id) + '</span>').join('') + '</div>'
+          : '<span class="muted">None</span>') +
+      '</div>' +
+      '<div class="detail-block">' +
+        '<span class="detail-k">Observed Screen Nodes (' + esc(String(nodes.length)) + ')</span>' +
+        (nodes.length
+          ? '<div class="detail-chips">' + nodes.map(n => '<span class="pill ok mono">' + esc(n) + '</span>').join('') + '</div>'
+          : '<span class="muted">None</span>') +
+      '</div>' +
+    '</div>' +
+    (evs.length
+      ? '<div class="detail-events-wrap"><span class="detail-k">Recent Events</span><ul class="detail-events">' + evs.map(e => '<li>' + esc(e) + '</li>').join('') + '</ul></div>'
+      : '') +
+  '</div></td></tr>';
 }
 
 function renderJobs() {
@@ -646,35 +823,21 @@ function renderJobs() {
     const obsCount = Array.isArray(j.observedNodeIds) ? j.observedNodeIds.length : 0;
     const info = j.error
       ? ('<span style="color:var(--err-text)">' + esc(j.error.code + ': ' + j.error.message) + '</span>')
-      : esc(chipsCount + ' chip' + (chipsCount === 1 ? '' : 's') + (obsCount > 0 ? (' · ' + obsCount + ' screen' + (obsCount === 1 ? '' : 's')) : '') + (j.promptSubmitted ? ' · sent' : ''));
+      : esc(chipsCount + ' ' + (chipsCount === 1 ? 'Chip' : 'Chips') + (obsCount > 0 ? (' · ' + obsCount + ' ' + (obsCount === 1 ? 'Screen' : 'Screens')) : '') + (j.promptSubmitted ? ' · Sent' : ''));
     const updated = j.updatedAt || j.createdAt;
     const iso = updated ? new Date(updated).toISOString() : '';
     const isOpen = expandedJobId === j.jobId;
-    let row = '<tr class="job-row" data-job="' + esc(j.jobId) + '">' +
+    let row = '<tr class="job-row' + (isOpen ? ' expanded' : '') + '" data-job="' + esc(j.jobId) + '">' +
       '<td class="mono" style="white-space:nowrap;color:var(--text)">' + esc(j.jobId) + '</td>' +
       '<td class="mono" style="white-space:nowrap">' + esc(j.projectId) + '</td>' +
-      '<td class="muted" style="white-space:nowrap">' + esc(j.mode) + '</td>' +
+      '<td class="muted" style="white-space:nowrap">' + esc(formatMode(j.mode)) + '</td>' +
       '<td style="white-space:nowrap">' + stateBadge(j.state) + '</td>' +
       '<td class="muted num" style="white-space:nowrap" title="' + esc(iso) + '">' + esc(fmtRelTime(updated)) + '</td>' +
       '<td class="muted">' + info + '</td>' +
     '</tr>';
 
     if (isOpen) {
-      const chipLabels = (j.chips || []).map(c => c.label || c.id).join(', ') || 'None';
-      const nodes = (j.observedNodeIds || []).join(', ') || 'None';
-      const evs = Array.isArray(j.events) ? j.events.slice(-8) : [];
-      row += '<tr class="job-detail"><td colspan="6"><div class="detail-grid">' +
-        '<div class="cluster">' +
-          '<span><strong>Trace:</strong> <code>' + esc(j.traceId || '—') + '</code></span>' +
-          '<span>·</span>' +
-          '<span><strong>Submitted:</strong> ' + esc(String(Boolean(j.promptSubmitted))) + '</span>' +
-          '<span>·</span>' +
-          '<span><strong>Safe to retry:</strong> ' + esc(String(Boolean(j.safeToRetry))) + '</span>' +
-        '</div>' +
-        '<div><strong>Verified chips:</strong> ' + esc(chipLabels) + '</div>' +
-        '<div><strong>Observed screen nodes:</strong> <code>' + esc(nodes) + '</code></div>' +
-        (evs.length ? '<div><strong>Recent events:</strong><ul class="detail-events">' + evs.map(e => '<li>' + esc(e) + '</li>').join('') + '</ul></div>' : '') +
-      '</div></td></tr>';
+      row += renderJobDetail(j);
     }
     return row;
   }).join('');
@@ -694,7 +857,7 @@ function renderKpis(sessions, locks, jobs, doctor) {
   const versions = [...new Set(sList.map(s => 'v' + s.extensionVersion))];
 
   $('kpiBrowsers').textContent = String(sList.length);
-  $('kpiBrowsersSub').textContent = sList.length > 0 ? versions.join(', ') : 'disconnected';
+  $('kpiBrowsersSub').textContent = sList.length > 0 ? versions.join(', ') : 'Disconnected';
   $('kpiBrowsersSub').className = 'kpi-sub num ' + (sList.length > 0 ? 'ok' : 'warn');
 
   const uncertainLocks = lList.filter(l => l.uncertain).length;
@@ -707,16 +870,16 @@ function renderKpis(sessions, locks, jobs, doctor) {
   const failedJobs = jList.filter(j => j.state === 'failed').length;
   $('kpiJobs').textContent = jList.length + ' total';
   if (uncertainJobs > 0) {
-    $('kpiJobsSub').textContent = uncertainJobs + ' uncertain';
+    $('kpiJobsSub').textContent = uncertainJobs + ' Uncertain';
     $('kpiJobsSub').className = 'kpi-sub num err';
   } else if (activeJobs > 0) {
-    $('kpiJobsSub').textContent = activeJobs + ' in progress';
+    $('kpiJobsSub').textContent = activeJobs + ' In Progress';
     $('kpiJobsSub').className = 'kpi-sub num lav';
   } else if (failedJobs > 0) {
-    $('kpiJobsSub').textContent = failedJobs + ' failed';
+    $('kpiJobsSub').textContent = failedJobs + ' Failed';
     $('kpiJobsSub').className = 'kpi-sub num warn';
   } else {
-    $('kpiJobsSub').textContent = jList.length > 0 ? '100% safe' : 'idle';
+    $('kpiJobsSub').textContent = jList.length > 0 ? '100% Safe' : 'Idle';
     $('kpiJobsSub').className = 'kpi-sub num lav';
   }
 
