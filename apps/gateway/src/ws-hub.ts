@@ -132,7 +132,14 @@ export class ExtensionWsHub {
         };
         authedSessionId = sessionId;
         this.sessions.set(sessionId, { ws, info });
-        this.sendRaw(ws, 'hello_ack', { ok: true, sessionId, protocolVersion: PROTOCOL_VERSION });
+        const knownProjects = this.store.listKnownProjects().map(p => ({ projectId: p.projectId, name: p.name }));
+        this.sendRaw(ws, 'hello_ack', {
+          ok: true,
+          sessionId,
+          protocolVersion: PROTOCOL_VERSION,
+          knownProjectIds: knownProjects.map(p => p.projectId),
+          knownProjects
+        });
         this.opts.onSessionChange?.();
         return;
       }
@@ -142,6 +149,17 @@ export class ExtensionWsHub {
 
       if (msg.type === 'ping') {
         this.sendRaw(ws, 'pong', { ts: Date.now() }, authedSessionId);
+        return;
+      }
+
+      if (msg.type === 'projects_sync') {
+        const list = Array.isArray(msg.payload?.projects) ? msg.payload.projects : [];
+        const entries = list
+          .filter((item): item is { projectId: string; name?: string | null } => Boolean(item && typeof item === 'object' && typeof (item as { projectId?: unknown }).projectId === 'string'))
+          .map(item => ({ projectId: item.projectId, name: typeof item.name === 'string' ? item.name : null }));
+        if (entries.length > 0) {
+          this.store.upsertKnownProjects(entries);
+        }
         return;
       }
 
@@ -209,6 +227,20 @@ export class ExtensionWsHub {
       return list.sort((a, b) => b.lastSeenAt - a.lastSeenAt)[0]!;
     }
     return null;
+  }
+
+  /** Best-effort: tell connected extensions to drop projects from their saved list. */
+  async forgetProjectsOnExtensions(projectIds: string[]): Promise<number> {
+    let notified = 0;
+    for (const sessionId of [...this.sessions.keys()]) {
+      try {
+        await this.sendCommand(sessionId, 'forget_projects', { projectIds }, { timeoutMs: 5000 });
+        notified += 1;
+      } catch {
+        // Extension offline or older version: it keeps its local list until the user clears it.
+      }
+    }
+    return notified;
   }
 
   async sendCommand(

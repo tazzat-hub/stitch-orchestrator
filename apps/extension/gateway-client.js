@@ -124,6 +124,10 @@
             activate: payload.activate === true
           });
           result = { ok: true, tab };
+        } else if (type === 'forget_projects') {
+          const ids = Array.isArray(payload.projectIds) ? payload.projectIds.filter(x => typeof x === 'string') : [];
+          await coordinator.forgetProjects(ids);
+          result = { ok: true, forgotten: ids.length };
         } else if (type === 'prepare_prompt') {
           result = await coordinator.runPrepare({
             ...payload,
@@ -231,7 +235,7 @@
         sendFrame('hello', {
           token: config.token,
           extensionVersion,
-          capabilities: ['prepare', 'submit', 'clear', 'open_project', 'observe_snapshot', 'popup_independent']
+          capabilities: ['prepare', 'submit', 'clear', 'open_project', 'forget_projects', 'observe_snapshot', 'popup_independent']
         });
         heartbeatTimer = setInterval(() => {
           sendFrame('ping', { ts: Date.now() });
@@ -249,6 +253,22 @@
         if (msg.type === 'hello_ack') {
           if (msg.payload?.ok) {
             setStatus('connected');
+            const incoming = Array.isArray(msg.payload?.knownProjects)
+              ? msg.payload.knownProjects
+              : Array.isArray(msg.payload?.knownProjectIds)
+                ? msg.payload.knownProjectIds
+                : [];
+            if (incoming.length > 0) {
+              coordinator?.rememberProjects?.(incoming)?.catch?.(() => {});
+            }
+            coordinator?.listKnownProjects?.()
+              ?.then?.(localList => {
+                const withNames = (localList || []).filter(p => p?.projectId && p?.name);
+                if (withNames.length > 0) {
+                  sendFrame('projects_sync', { projects: withNames.map(p => ({ projectId: p.projectId, name: p.name })) });
+                }
+              })
+              ?.catch?.(() => {});
           } else {
             const errMsg = msg.payload?.error?.message || 'Gateway rejected authentication.';
             setStatus('error', errMsg);
@@ -288,6 +308,16 @@
     function forwardJobEvent(event) {
       if (status === 'connected') {
         sendFrame('job_event', event, { jobId: event.jobId, sequence: event.seq });
+      }
+    }
+
+    function syncKnownProjects(entries = []) {
+      if (status !== 'connected') return;
+      const projects = (entries || [])
+        .filter(e => e && typeof e.projectId === 'string' && e.projectId)
+        .map(e => ({ projectId: e.projectId, name: typeof e.name === 'string' ? e.name : null }));
+      if (projects.length > 0) {
+        sendFrame('projects_sync', { projects });
       }
     }
 
@@ -457,7 +487,8 @@
       requestOneClickPair,
       unpair,
       getStatus,
-      forwardJobEvent
+      forwardJobEvent,
+      syncKnownProjects
     };
   }
 

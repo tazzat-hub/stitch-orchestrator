@@ -290,6 +290,26 @@ Requirements:
 
       <div class="grid-3" style="margin-top:16px">
         <article class="card">
+          <h3>Claude Code Plugin</h3>
+          <p>Install orchestration skills (<code>stitch-init</code>, <code>stitch-doctor</code>, <code>stitch-orchestrate</code>, <code>stitch-manage</code>) directly from the GitHub marketplace:</p>
+          <div class="code-block">
+            <button class="copy-btn" type="button" data-copy="cmdClaudePlugin">Copy</button>
+            <pre id="cmdClaudePlugin">/plugin marketplace add Tazzat-Lab/stitch-orchestrator
+/plugin install stitch-orchestrator@stitch-orchestrator</pre>
+          </div>
+        </article>
+        <article class="card">
+          <h3>Codex Plugin</h3>
+          <p>This repository ships a native <code>.agents/plugins/marketplace.json</code> catalog. Add the repo in Codex's Plugin Directory, or unpack <code>stitch-orchestrator-plugin-codex-*.zip</code> from GitHub Releases.</p>
+        </article>
+        <article class="card">
+          <h3>Antigravity Plugin</h3>
+          <p>Install the validated <code>plugins/antigravity</code> bundle from GitHub Releases (or local clone) and run <code>npx @stitch-orchestrator/cli init --apply</code> to wire <code>~/.gemini/config/mcp_config.json</code>.</p>
+        </article>
+      </div>
+
+      <div class="grid-3" style="margin-top:16px">
+        <article class="card">
           <h3>Keeping packages updated</h3>
           <p>Check for newer npm releases and preview or apply upgrades cleanly:</p>
           <div class="code-block">

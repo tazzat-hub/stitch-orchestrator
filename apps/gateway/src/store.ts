@@ -117,6 +117,17 @@ export class GatewayStore {
         expires_at INTEGER NOT NULL
       );
 
+      CREATE TABLE IF NOT EXISTS projects (
+        project_id TEXT PRIMARY KEY,
+        name TEXT,
+        updated_at INTEGER NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS hidden_projects (
+        project_id TEXT PRIMARY KEY,
+        hidden_at INTEGER NOT NULL
+      );
+
       CREATE TABLE IF NOT EXISTS credentials (
         id TEXT PRIMARY KEY,
         kind TEXT NOT NULL,
@@ -643,5 +654,114 @@ export class GatewayStore {
       acquiredAt: row.acquired_at as number,
       expiresAt: row.expires_at as number
     };
+  }
+
+  // --- Known Project Metadata (titles synced from extension + job history) ---
+
+  upsertKnownProjects(entries: Array<{ projectId: string; name?: string | null }>): void {
+    const now = Date.now();
+    const unhide = this.db.prepare(`DELETE FROM hidden_projects WHERE project_id = ?`);
+    const stmt = this.db.prepare(`
+      INSERT INTO projects (project_id, name, updated_at)
+      VALUES (?, ?, ?)
+      ON CONFLICT(project_id) DO UPDATE SET
+        name = COALESCE(NULLIF(excluded.name, ''), projects.name),
+        updated_at = excluded.updated_at
+    `);
+    for (const entry of entries) {
+      const pid = typeof entry?.projectId === 'string' ? entry.projectId.trim() : '';
+      if (!pid || pid.length > 128) continue;
+      const cleanName = typeof entry.name === 'string' && entry.name.trim() ? entry.name.trim().slice(0, 200) : null;
+      // A project seen open in Chrome again reappears after "Remove from list".
+      unhide.run(pid);
+      stmt.run(pid, cleanName, now);
+    }
+  }
+
+  listKnownProjects(): Array<{ projectId: string; name: string | null; updatedAt: number }> {
+    const rows = this.db
+      .prepare(`
+        SELECT project_id, name, updated_at FROM projects
+        UNION
+        SELECT DISTINCT j.project_id, NULL AS name, MAX(j.updated_at) AS updated_at
+        FROM jobs j
+        WHERE NOT EXISTS (SELECT 1 FROM projects p WHERE p.project_id = j.project_id)
+        GROUP BY j.project_id
+        ORDER BY updated_at DESC
+      `)
+      .all() as Array<Record<string, unknown>>;
+    const hidden = new Set(
+      (this.db.prepare(`SELECT project_id FROM hidden_projects`).all() as Array<Record<string, unknown>>).map(r => r.project_id as string)
+    );
+    return rows
+      .filter(r => !hidden.has(r.project_id as string))
+      .map(r => ({
+        projectId: r.project_id as string,
+        name: (r.name as string | null) ?? null,
+        updatedAt: Number(r.updated_at || 0)
+      }));
+  }
+
+  /** Known projects with a summary of the data stored for each (used by the dashboard). */
+  listProjectSummaries(): Array<{
+    projectId: string;
+    name: string | null;
+    updatedAt: number;
+    jobCount: number;
+    eventCount: number;
+    locked: boolean;
+    activeJobs: number;
+  }> {
+    return this.listKnownProjects().map(p => {
+      const counts = this.projectDataCounts(p.projectId);
+      return { ...p, ...counts };
+    });
+  }
+
+  projectDataCounts(projectId: string): { jobCount: number; eventCount: number; locked: boolean; activeJobs: number } {
+    const jobCount = Number((this.db.prepare(`SELECT COUNT(*) AS n FROM jobs WHERE project_id = ?`).get(projectId) as { n: number }).n);
+    const eventCount = Number((this.db.prepare(`SELECT COUNT(*) AS n FROM job_events WHERE project_id = ?`).get(projectId) as { n: number }).n);
+    const locked = Boolean(this.db.prepare(`SELECT 1 FROM project_locks WHERE project_id = ?`).get(projectId));
+    const activeJobs = Number(
+      (this.db
+        .prepare(`SELECT COUNT(*) AS n FROM jobs WHERE project_id = ? AND state IN ('accepted','preflight','preparing','verifying','send_intent_recorded','send_dispatched','generating','reconciling')`)
+        .get(projectId) as { n: number }).n
+    );
+    return { jobCount, eventCount, locked, activeJobs };
+  }
+
+  /** "Remove from list": hide the project; job history is kept. It reappears when the extension sees it open in Chrome. */
+  hideProject(projectId: string): void {
+    this.db.prepare(`DELETE FROM projects WHERE project_id = ?`).run(projectId);
+    this.db.prepare(`INSERT OR REPLACE INTO hidden_projects (project_id, hidden_at) VALUES (?, ?)`).run(projectId, Date.now());
+  }
+
+  /** "Delete all data": remove job history, events, lock record, saved name and hidden marker. */
+  deleteProjectData(projectId: string): { jobs: number; events: number } {
+    const { jobCount, eventCount } = this.projectDataCounts(projectId);
+    this.db.exec('BEGIN');
+    try {
+      this.db.prepare(`DELETE FROM job_events WHERE project_id = ?`).run(projectId);
+      this.db.prepare(`DELETE FROM jobs WHERE project_id = ?`).run(projectId);
+      this.db.prepare(`DELETE FROM project_locks WHERE project_id = ?`).run(projectId);
+      this.db.prepare(`DELETE FROM projects WHERE project_id = ?`).run(projectId);
+      this.db.prepare(`INSERT OR REPLACE INTO hidden_projects (project_id, hidden_at) VALUES (?, ?)`).run(projectId, Date.now());
+      this.db.exec('COMMIT');
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
+    return { jobs: jobCount, events: eventCount };
+  }
+
+  getProjectNamesMap(): Record<string, string> {
+    const rows = this.db
+      .prepare(`SELECT project_id, name FROM projects WHERE name IS NOT NULL AND name != ''`)
+      .all() as Array<Record<string, unknown>>;
+    const out: Record<string, string> = {};
+    for (const r of rows) {
+      out[r.project_id as string] = r.name as string;
+    }
+    return out;
   }
 }

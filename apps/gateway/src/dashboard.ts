@@ -164,9 +164,17 @@ input:hover{border-color:var(--border-strong)}
 
 /* Filter pills & jobs table */
 .filters{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.filter-btn{padding:4px 11px;font-size:11px;border-radius:999px;background:var(--surface);border:1px solid var(--border);color:var(--secondary)}
+.filter-btn{padding:4px 11px;font-size:11px;border-radius:999px;background:var(--surface);border:1px solid var(--border);color:var(--secondary);font-weight:500}
 .filter-btn:hover{color:var(--text);border-color:var(--border-strong)}
-.filter-btn.active{background:var(--primary);border-color:var(--primary);color:var(--on-primary);font-weight:600}
+.filter-btn[data-filter="all"].active{background:var(--primary);border-color:var(--primary);color:var(--on-primary);font-weight:600}
+.filter-btn[data-filter="active"]{color:var(--lavender);border-color:rgba(166,154,245,0.35)}
+.filter-btn[data-filter="active"].active{background:#2c2842;border-color:var(--lavender);color:#e4dfff;font-weight:600}
+.filter-btn[data-filter="uncertain"]{color:var(--warn-text);border-color:var(--warn-border)}
+.filter-btn[data-filter="uncertain"].active{background:var(--warn-bg);border-color:var(--warn-text);color:#fae3b4;font-weight:600}
+.filter-btn[data-filter="failed"]{color:var(--err-text);border-color:var(--err-border)}
+.filter-btn[data-filter="failed"].active{background:var(--err-bg);border-color:var(--err-text);color:#ffd2d2;font-weight:600}
+.filter-btn[data-filter="completed"]{color:var(--ok-text);border-color:var(--ok-border)}
+.filter-btn[data-filter="completed"].active{background:var(--ok-bg);border-color:var(--ok-text);color:#c4f6dd;font-weight:600}
 .table-wrap{overflow-x:auto;margin-inline:-2px}
 table{width:100%;border-collapse:collapse;font-size:12px}
 th,td{text-align:left;padding:9px 10px 9px 2px;border-bottom:1px solid var(--border);vertical-align:middle}
@@ -203,8 +211,15 @@ details.collapsible summary::-webkit-details-marker{display:none}
 details.collapsible[open] .chev{transform:rotate(90deg)}
 .guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
 .guide-box{background:var(--surface-lowest);border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
-.guide-steps{margin:0;padding-left:18px;color:var(--secondary);font-size:12px;line-height:18px;display:flex;flex-direction:column;gap:4px}
-.cmd-inline{display:block;margin-top:4px;padding:6px 9px;border-radius:8px;background:var(--surface-low);border:1px solid var(--border);font-family:var(--font-mono);font-size:11.5px;color:#dad4ff;overflow-x:auto;white-space:nowrap}
+.guide-steps{margin:0;padding-left:18px;color:var(--secondary);font-size:12px;line-height:18px;display:flex;flex-direction:column;gap:6px}
+.cmd-inline{display:block;margin-top:4px;padding:6px 10px;border-radius:8px;background:var(--surface-low);border:1px solid var(--border);font-family:var(--font-mono);font-size:11.5px;color:#dad4ff;white-space:pre-wrap;word-break:break-word;line-height:1.5}
+.plugin-list{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.plugin-list li{font-size:12px;color:var(--secondary);line-height:1.45}
+.plugin-list strong{color:var(--text)}
+.guide-links{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
+.ext-link{display:inline-flex;align-items:center;gap:5px;color:var(--lavender);font-size:12.5px;font-weight:500;text-decoration:none}
+.ext-link:hover{color:#c9c1ff;text-decoration:underline}
+.ext-link svg{width:13px;height:13px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 pre{margin:12px 0 0;background:var(--surface-lowest);border:1px solid var(--border);border-radius:10px;padding:12px;overflow:auto;max-height:280px;font:11.5px/1.5 var(--font-mono);color:var(--secondary)}
 
 /* Footer */
@@ -361,6 +376,15 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:12px;fl
           </div>
           <div id="credsList" class="muted">Loading…</div>
         </article>
+
+        <article class="card">
+          <div class="row">
+            <h2>Saved projects</h2>
+            <span id="projectsSummary" class="muted num">—</span>
+          </div>
+          <p class="muted">Projects remembered from your browser and job history. <strong>Remove from list</strong> hides a project (history is kept) and it returns when you open it in Chrome again. <strong>Delete all data</strong> also erases its job history.</p>
+          <div id="projectsList" class="stack muted">Loading…</div>
+        </article>
       </div>
     </section>
 
@@ -384,13 +408,14 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:12px;fl
             <tr>
               <th>Job ID</th>
               <th>Project</th>
+              <th>Project Name</th>
               <th>Mode</th>
               <th>State</th>
               <th>Updated</th>
               <th>Chips / Error detail</th>
             </tr>
           </thead>
-          <tbody id="jobsBody"><tr><td colspan="6" class="muted">No jobs recorded yet.</td></tr></tbody>
+          <tbody id="jobsBody"><tr><td colspan="7" class="muted">No jobs recorded yet.</td></tr></tbody>
         </table>
       </div>
     </section>
@@ -416,18 +441,35 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:12px;fl
             </ol>
           </div>
           <div class="guide-box">
-            <h3>AI agent automation (Claude Code, Codex, Antigravity)</h3>
+            <h3>AI agent automation &amp; plugins (Claude Code, Codex, Antigravity)</h3>
             <ol class="guide-steps">
               <li>Configure your coding agents automatically (preserves existing official Stitch MCP):<code class="cmd-inline">npx @stitch-orchestrator/cli init --apply</code></li>
               <li>Start this local gateway:<code class="cmd-inline">npx @stitch-orchestrator/cli start</code></li>
               <li>Open the Chrome extension → <strong>Local gateway &amp; pairing</strong> → click <strong>1-click connect</strong> and approve here.</li>
+              <li>Optional agent skill plugins:
+                <ul class="plugin-list">
+                  <li><strong>Claude Code:</strong><code class="cmd-inline">/plugin marketplace add Tazzat-Lab/stitch-orchestrator
+/plugin install stitch-orchestrator@stitch-orchestrator</code></li>
+                  <li><strong>Codex:</strong> add the repo catalog <code>.agents/plugins/marketplace.json</code> or install the Codex plugin archive from Releases.</li>
+                  <li><strong>Antigravity:</strong> install the <code>plugins/antigravity</code> bundle from GitHub Releases or a local clone.</li>
+                </ul>
+              </li>
             </ol>
           </div>
         </div>
-        <div class="cluster" style="margin-top:10px">
-          <a class="link-btn" href="${DOCS_URL}" target="_blank" rel="noopener noreferrer">Getting Started Guide</a>
-          <a class="link-btn" href="${GUIDE_URL}" target="_blank" rel="noopener noreferrer">Project Overview</a>
-          <a class="link-btn" href="${REPO_URL}" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+        <div class="guide-links">
+          <a class="ext-link" href="${DOCS_URL}" target="_blank" rel="noopener noreferrer">
+            <span>Getting Started Guide</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>
+          </a>
+          <a class="ext-link" href="${GUIDE_URL}" target="_blank" rel="noopener noreferrer">
+            <span>Project Overview</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>
+          </a>
+          <a class="ext-link" href="${REPO_URL}" target="_blank" rel="noopener noreferrer">
+            <span>GitHub Repository</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>
+          </a>
         </div>
       </details>
     </section>
@@ -472,6 +514,7 @@ let currentFilter = 'all';
 let expandedJobId = '';
 let showRevokedCreds = false;
 let lastJobs = [];
+let lastProjectNames = {};
 let lastCreds = [];
 let lastSessions = [];
 let lastPending = [];
@@ -509,7 +552,7 @@ function fmtCountdown(expiresAt) {
 }
 
 function titleWords(raw) {
-  return String(raw || '').split(/[_\s-]+/).filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+  return String(raw || '').split(/[_\\s-]+/).filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 
 function formatMode(mode) {
@@ -769,7 +812,7 @@ function renderJobDetail(j) {
       '</div>'
     : '';
 
-  return '<tr class="job-detail"><td colspan="6"><div class="detail-box">' +
+  return '<tr class="job-detail"><td colspan="7"><div class="detail-box">' +
     '<div class="detail-stats">' +
       '<div class="detail-stat">' +
         '<span class="detail-k">Trace ID</span>' +
@@ -805,14 +848,31 @@ function renderJobDetail(j) {
   '</div></td></tr>';
 }
 
+function updateFilterLabels() {
+  const counts = {
+    all: lastJobs.length,
+    active: lastJobs.filter(j => matchesFilter(j, 'active')).length,
+    uncertain: lastJobs.filter(j => matchesFilter(j, 'uncertain')).length,
+    failed: lastJobs.filter(j => matchesFilter(j, 'failed')).length,
+    completed: lastJobs.filter(j => matchesFilter(j, 'completed')).length
+  };
+  const titles = { all: 'All', active: 'Active', uncertain: 'Uncertain', failed: 'Failed', completed: 'Completed' };
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    const f = btn.dataset.filter || 'all';
+    const n = counts[f] || 0;
+    btn.textContent = (f === 'all' || n === 0) ? titles[f] : (titles[f] + ' (' + n + ')');
+  });
+}
+
 function renderJobs() {
+  updateFilterLabels();
   const filtered = lastJobs.filter(j => matchesFilter(j, currentFilter));
   $('jobsCount').textContent = currentFilter === 'all'
     ? (lastJobs.length + ' total')
     : (filtered.length + ' of ' + lastJobs.length);
 
   if (filtered.length === 0) {
-    $('jobsBody').innerHTML = '<tr><td colspan="6" class="muted">' +
+    $('jobsBody').innerHTML = '<tr><td colspan="7" class="muted">' +
       (lastJobs.length === 0 ? 'No jobs recorded yet.' : 'No jobs match this filter.') +
     '</td></tr>';
     return;
@@ -827,9 +887,11 @@ function renderJobs() {
     const updated = j.updatedAt || j.createdAt;
     const iso = updated ? new Date(updated).toISOString() : '';
     const isOpen = expandedJobId === j.jobId;
+    const projName = lastProjectNames[j.projectId] || '';
     let row = '<tr class="job-row' + (isOpen ? ' expanded' : '') + '" data-job="' + esc(j.jobId) + '">' +
       '<td class="mono" style="white-space:nowrap;color:var(--text)">' + esc(j.jobId) + '</td>' +
       '<td class="mono" style="white-space:nowrap">' + esc(j.projectId) + '</td>' +
+      '<td class="' + (projName ? '' : 'muted') + '" style="max-width:220px"><span class="truncate" style="display:block" title="' + esc(projName || 'Open this project in Chrome to sync its name') + '">' + esc(projName || '—') + '</span></td>' +
       '<td class="muted" style="white-space:nowrap">' + esc(formatMode(j.mode)) + '</td>' +
       '<td style="white-space:nowrap">' + stateBadge(j.state) + '</td>' +
       '<td class="muted num" style="white-space:nowrap" title="' + esc(iso) + '">' + esc(fmtRelTime(updated)) + '</td>' +
@@ -884,7 +946,7 @@ function renderKpis(sessions, locks, jobs, doctor) {
   }
 
   const rss = doctor && typeof doctor.memoryMb === 'number' ? doctor.memoryMb : null;
-  const nodeVer = doctor?.gateway?.node ? String(doctor.gateway.node).replace(/^v(\d+).*/, 'Node $1') : 'Node';
+  const nodeVer = doctor?.gateway?.node ? String(doctor.gateway.node).replace(/^v(\\d+).*/, 'Node $1') : 'Node';
   $('kpiRss').textContent = rss !== null ? (Math.round(rss) + ' MB RSS') : '—';
   $('kpiRuntimeSub').textContent = nodeVer + ' · SQLite WAL';
   if (lastHealth && typeof lastHealth.uptimeSec === 'number') {
@@ -945,16 +1007,18 @@ async function refreshAll() {
     return;
   }
   try {
-    const [sessions, jobs, locks, creds, doctor, pending] = await Promise.all([
+    const [sessions, jobs, locks, creds, doctor, pending, savedProjects] = await Promise.all([
       api('/api/v1/sessions'),
       api('/api/v1/jobs'),
       api('/api/v1/locks'),
       api('/api/v1/credentials'),
       api('/api/v1/doctor'),
-      api('/api/v1/pairing/requests')
+      api('/api/v1/pairing/requests'),
+      api('/api/v1/projects')
     ]);
     lastDoctor = doctor;
     lastJobs = jobs.jobs || [];
+    lastProjectNames = jobs.projectNames || {};
 
     $('authCard').hidden = true;
     $('app').hidden = false;
@@ -966,6 +1030,7 @@ async function refreshAll() {
     renderSessions(sessions.sessions);
     renderLocks(locks.locks);
     renderCredentials(creds.credentials);
+    renderSavedProjects(savedProjects.projects || []);
     renderJobs();
     $('diagPre').textContent = JSON.stringify(doctor, null, 2);
     connectSse();
@@ -975,6 +1040,55 @@ async function refreshAll() {
     $('app').hidden = true;
   }
 }
+
+function renderSavedProjects(list) {
+  $('projectsSummary').textContent = list.length + (list.length === 1 ? ' project' : ' projects');
+  if (!list.length) {
+    $('projectsList').innerHTML = '<div class="muted">No saved projects.</div>';
+    return;
+  }
+  $('projectsList').innerHTML = list.map(p => {
+    const title = p.name || 'Untitled project';
+    const busy = p.locked || p.activeJobs > 0;
+    return '<div class="row" style="gap:8px;align-items:center">' +
+      '<div style="min-width:0;flex:1">' +
+        '<div class="truncate" title="' + esc(title) + '"><strong>' + esc(title) + '</strong></div>' +
+        '<div class="muted num truncate">' + esc(p.projectId) + ' · ' + p.jobCount + ' jobs · ' + p.eventCount + ' events' + (busy ? ' · in use' : '') + '</div>' +
+      '</div>' +
+      '<button class="subtle" type="button" data-prj-list="' + esc(p.projectId) + '">Remove from list</button>' +
+      '<button class="danger" type="button" data-prj-data="' + esc(p.projectId) + '"' + (busy ? ' disabled title="Active lock or running job"' : '') + '>Delete all data</button>' +
+    '</div>';
+  }).join('');
+  $('projectsList').querySelectorAll('button[data-prj-list]').forEach(b => b.addEventListener('click', () => window.removeProject(b.dataset.prjList, 'list')));
+  $('projectsList').querySelectorAll('button[data-prj-data]').forEach(b => b.addEventListener('click', () => window.removeProject(b.dataset.prjData, 'data')));
+}
+
+window.removeProject = async function(id, mode) {
+  const p = (await api('/api/v1/projects')).projects.find(x => x.projectId === id);
+  if (!p) { refreshAll(); return; }
+  const nl = String.fromCharCode(10);
+  const name = p.name || id;
+  let msg;
+  if (mode === 'data') {
+    msg = 'DELETE ALL DATA for "' + name + '"?' + nl + nl +
+      'This permanently deletes from this computer:' + nl +
+      ' - ' + p.jobCount + ' job record(s) and ' + p.eventCount + ' job event(s) (prompts, states, results)' + nl +
+      ' - the saved project name and any lock record' + nl +
+      ' - the project entry saved in the browser extension' + nl + nl +
+      'It does NOT delete the project in Google Stitch. The project reappears (without history) if you open it in Chrome again.' + nl +
+      'This cannot be undone.';
+  } else {
+    msg = 'Remove "' + name + '" from the list?' + nl + nl +
+      'Its ' + p.jobCount + ' job(s) are kept. The project returns to the list when you open it in Chrome again.';
+  }
+  if (!confirm(msg)) return;
+  try {
+    await api('/api/v1/projects/' + encodeURIComponent(id) + '?mode=' + mode, { method: 'DELETE' });
+  } catch (e) {
+    alert('Could not remove project: ' + e.message);
+  }
+  refreshAll();
+};
 
 window.revokeCred = async function(id) {
   if (!confirm('Revoke credential ' + id + '? Active connections using it will be closed immediately.')) return;

@@ -47,7 +47,7 @@ export const JobRequestSchema = z.object({
   idempotencyKey: z.string().min(1).max(256),
   mode: JobModeSchema.default('prepare'),
   missingReferencePolicy: MissingPolicySchema.default('strict'),
-  openIfMissing: z.boolean().default(true),
+  openIfMissing: z.boolean().default(false),
   focusMode: FocusModeSchema.default('auto'),
   clearExistingDraft: z.boolean().default(false),
   deadlineMs: z.number().int().min(1000).max(600000).default(120000),

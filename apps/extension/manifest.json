@@ -7,8 +7,13 @@
   "permissions": [
     "webNavigation",
     "storage",
-    "alarms"
+    "alarms",
+    "sidePanel",
+    "scripting"
   ],
+  "side_panel": {
+    "default_path": "panel.html?mode=sidepanel"
+  },
   "host_permissions": [
     "https://stitch.google.com/*",
     "https://app-companion-430619.appspot.com/*"

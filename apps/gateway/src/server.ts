@@ -336,6 +336,52 @@ export function createGateway(opts: GatewayOptions = {}): GatewayInstance {
     return auth.credential;
   };
 
+  const requireDashboardOnly = (req: import('fastify').FastifyRequest, reply: import('fastify').FastifyReply) => {
+    purgeExpired();
+    const auth = authenticateRequest(store, req.headers, req.raw.url, ['dashboard'], {
+      method: req.method,
+      allowLoopbackSession: !allowLan,
+      dashboardSessions
+    });
+    if (!auth.ok) {
+      reply.code(auth.status).send({ error: auth.error });
+      return null;
+    }
+    return auth.credential;
+  };
+
+  app.get('/api/v1/projects', async (req, reply) => {
+    if (!requireAgentOrDashboard(req, reply)) return;
+    return { projects: store.listProjectSummaries() };
+  });
+
+  // Dashboard-only (never agent credentials): mode=list hides the project, mode=data also deletes its stored data.
+  app.delete('/api/v1/projects/:id', async (req, reply) => {
+    if (!requireDashboardOnly(req, reply)) return;
+    const { id } = req.params as { id: string };
+    const mode = ((req.query ?? {}) as Record<string, unknown>).mode === 'data' ? 'data' : 'list';
+    if (!PROJECT_ID_RE.test(id)) {
+      return reply.code(400).send({ error: createStructuredError('PROJECT_NOT_FOUND', 'Invalid projectId.') });
+    }
+    let deleted: { jobs: number; events: number } | null = null;
+    if (mode === 'data') {
+      const counts = store.projectDataCounts(id);
+      if (counts.locked || counts.activeJobs > 0) {
+        return reply.code(409).send({
+          error: createStructuredError(
+            'PROJECT_LOCKED',
+            'This project has an active lock or running job. Cancel the job or release the lock first.'
+          )
+        });
+      }
+      deleted = store.deleteProjectData(id);
+    } else {
+      store.hideProject(id);
+    }
+    const notified = await wsHub.forgetProjectsOnExtensions([id]);
+    return { ok: true, mode, projectId: id, deleted, extensionsNotified: notified };
+  });
+
   app.get('/api/v1/pairing/requests', async (req, reply) => {
     if (!requireAgentOrDashboard(req, reply)) return;
     purgeExpired();
@@ -490,7 +536,10 @@ export function createGateway(opts: GatewayOptions = {}): GatewayInstance {
     if (!requireAgentOrDashboard(req, reply)) return;
     const q = (req.query ?? {}) as Record<string, string | undefined>;
     const limit = q.limit ? Number(q.limit) : 50;
-    return { jobs: store.listJobs(Number.isFinite(limit) ? limit : 50, q.projectId) };
+    return {
+      jobs: store.listJobs(Number.isFinite(limit) ? limit : 50, q.projectId),
+      projectNames: store.getProjectNamesMap()
+    };
   });
 
   app.get('/api/v1/jobs/:id', async (req, reply) => {

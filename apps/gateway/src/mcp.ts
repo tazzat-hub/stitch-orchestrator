@@ -29,8 +29,8 @@ const GET_STATUS_SCHEMA = {
 const OPEN_PROJECT_SCHEMA = {
   projectId: z.string().regex(PROJECT_ID_RE),
   tabId: z.number().int().positive().optional(),
-  openIfMissing: z.boolean().default(true),
-  activate: z.boolean().default(false),
+  openIfMissing: z.boolean().default(true).describe('Open the Stitch project in the active Chrome browser window if no tab is currently open (use after user confirmation).'),
+  activate: z.boolean().default(true).describe('Focus the opened or reused Stitch project tab in the active browser window.'),
   browserSessionId: z.string().optional()
 };
 const PROMPT_DISPATCH_SCHEMA = {
@@ -38,7 +38,7 @@ const PROMPT_DISPATCH_SCHEMA = {
   prompt: z.string().min(1),
   idempotencyKey: z.string().min(1).max(256),
   missingReferencePolicy: MissingPolicySchema.default('strict'),
-  openIfMissing: z.boolean().default(true),
+  openIfMissing: z.boolean().default(false).describe('Automatically open the Stitch project tab if closed (default false: ask the user first, then call browser_open_project or pass openIfMissing: true after confirmation).'),
   focusMode: FocusModeSchema.default('auto'),
   clearExistingDraft: z.boolean().default(false).describe('Explicitly clear an existing Stitch draft before preparing (off by default; requires user authorization).'),
   deadlineMs: z.number().int().min(1000).max(600000).default(120000),
@@ -119,7 +119,7 @@ export function createMcpServerForCaller(deps: {
   // 2. browser_open_project
   server.tool(
     'browser_open_project',
-    'Open or reuse an allowlisted Google Stitch project tab in the paired Chrome browser.',
+    'Open or reuse an allowlisted Google Stitch project tab in the active Chrome browser window via the paired extension (no manual dashboard required). Ask the user for confirmation before opening a closed project.',
     OPEN_PROJECT_SCHEMA,
     async args => {
       if (!isProjectPermitted(caller, args.projectId)) {
