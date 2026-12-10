@@ -3,7 +3,7 @@
     try { const u=new URL(url); return u.origin==='https://stitch.google.com' && /^\/projects\/[^/]+\/?$/.test(u.pathname) ? u.pathname.replace(/\/$/,'') : null; } catch {return null;}
   }
   function projects(tabs) {
-    return tabs.flatMap(t=>{const path=projectPath(t.url);return path&&Number.isInteger(t.id)?[{tabId:t.id,windowId:t.windowId,path,title:t.title||'',active:!!t.active}]:[];});
+    return tabs.flatMap(t=>{const path=projectPath(t.url);return path&&Number.isInteger(t.id)?[{tabId:t.id,windowId:t.windowId,path,title:t.title||'',active:!!t.active,lastAccessed:Number.isFinite(t.lastAccessed)?t.lastAccessed:0}]:[];});
   }
   function sameProject(a,b) {return !!a&&!!b&&a.tabId===b.tabId&&a.path===b.path;}
   function frameMatches(url,path) {try {const u=new URL(url);return ['https://stitch.google.com','https://app-companion-430619.appspot.com'].includes(u.origin)&&u.pathname.replace(/\/$/,'')===path;}catch{return false;}}

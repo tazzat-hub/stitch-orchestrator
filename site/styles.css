@@ -1,0 +1,259 @@
+:root {
+  color-scheme: dark;
+  --bg: #202123;
+  --low: #252628;
+  --composer: #1b1c1e;
+  --border: #36373a;
+  --text: #f1f1f1;
+  --secondary: #b4b5b9;
+  --primary: #eeeef0;
+  --lavender: #a69af5;
+  font: 15px/1.55 Roboto,"Segoe UI",Arial,sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+a {
+  color: inherit;
+  text-underline-offset: .22em;
+}
+
+a: focus-visible {
+  outline: 2px solid var(--lavender);
+  outline-offset: 3px;
+}
+
+a: hover {
+  color: var(--lavender);
+}
+
+.shell {
+  width: min(1100px,calc(100% - 48px));
+  margin-inline: auto;
+}
+
+header {
+  border-bottom: 1px solid var(--border);
+}
+
+.top, .bottom {
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-block: 10px;
+}
+
+nav {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  font-size: .89rem;
+}
+
+nav a, .brand {
+  text-decoration: none;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.brand img {
+  width: 26px;
+  height: 26px;
+}
+
+h1, h2, h3, p, figure {
+  margin: 0;
+}
+
+h1 {
+  max-width: 15ch;
+  font-size: clamp(2.1rem,4.2vw,3.4rem);
+  line-height: 1.08;
+  letter-spacing: -.035em;
+}
+
+h2 {
+  font-size: 1.4rem;
+  line-height: 1.25;
+}
+
+h3 {
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+p, li, figcaption {
+  color: var(--secondary);
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  align-items: center;
+  gap: clamp(20px,5vw,62px);
+  padding-block: 28px;
+}
+
+.hero p {
+  max-width: 50ch;
+  margin: 14px 0 20px;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.action {
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--low);
+  padding: 8px 15px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.action.primary {
+  background: var(--primary);
+  color: var(--bg);
+  border-color: var(--primary);
+}
+
+figure {
+  min-width: 0;
+}
+
+.preview {
+  justify-self: end;
+  width: min(100%, 430px);
+}
+
+.preview iframe, .dashboard iframe {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--composer);
+}
+
+.preview iframe {
+  height: 620px;
+}
+
+figcaption {
+  font-size: .78rem;
+  margin-bottom: 5px;
+}
+
+.steps {
+  border-top: 1px solid var(--border);
+  padding-block: 20px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.card {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--low);
+}
+
+ol {
+  margin: 8px 0 0;
+  padding-inline-start: 19px;
+  font-size: .9rem;
+}
+
+li+li {
+  margin-top: 5px;
+}
+
+strong {
+  color: var(--text);
+}
+
+.dashboard {
+  border-top: 1px solid var(--border);
+  padding-block: 20px;
+}
+
+.dashboard figure {
+  margin-top: 12px;
+}
+
+.dashboard iframe {
+  height: 740px;
+}
+
+.dashboard p {
+  margin-top: 8px;
+}
+
+.steps > p {
+  margin-top: 8px;
+  max-width: 72ch;
+}
+
+.skills dd {
+  margin: 4px 0 0;
+  color: var(--secondary);
+}
+
+.reference {
+  font-size: .86rem;
+}
+
+code {
+  font: inherit;
+  font-family: ui-monospace,Consolas,monospace;
+  color: #d1caff;
+  overflow-wrap: anywhere;
+}
+
+footer {
+  border-top: 1px solid var(--border);
+}
+
+.bottom p {
+  font-size: .8rem;
+}
+
+@media (max-width: 690px) {
+  .shell {
+    width: calc(100% - 32px);
+  }
+  .hero, .grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .preview {
+    justify-self: start;
+  }
+  h1 {
+    max-width: 18ch;
+  }
+}

@@ -1,5 +1,7 @@
 // Main-world adapter. No keyboard simulation, browser editing commands or network calls.
 (() => {
+  if (globalThis.__stitchOrchestratorBridgeLoaded) return;
+  globalThis.__stitchOrchestratorBridgeLoaded = true;
   const REQ='stitch-orchestrator:editor-request:v012';
   const RES='stitch-orchestrator:editor-response:v012';
   const SELECTOR='[data-testid="agent-prompt-input"] .tiptap.ProseMirror[contenteditable="true"]';

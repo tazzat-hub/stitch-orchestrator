@@ -18,7 +18,7 @@
     }
   }
 
-  function createGatewayClient({ coordinator, chrome: chromeApi = globalThis.chrome, WebSocketImpl = globalThis.WebSocket, extensionVersion = '0.5.0', onStatusChange = () => {} }) {
+  function createGatewayClient({ coordinator, chrome: chromeApi = globalThis.chrome, WebSocketImpl = globalThis.WebSocket, extensionVersion = '0.6.0', onStatusChange = () => {} }) {
     let config = {
       remoteEnabled: false,
       gatewayUrl: 'ws://127.0.0.1:47831/ws',
@@ -124,6 +124,10 @@
             activate: payload.activate === true
           });
           result = { ok: true, tab };
+        } else if (type === 'forget_projects') {
+          const ids = Array.isArray(payload.projectIds) ? payload.projectIds.filter(x => typeof x === 'string') : [];
+          await coordinator.forgetProjects(ids);
+          result = { ok: true, forgotten: ids.length };
         } else if (type === 'prepare_prompt') {
           result = await coordinator.runPrepare({
             ...payload,
@@ -171,19 +175,25 @@
       reconnectTimer = setTimeout(() => connect(), base + jitter);
     }
 
+    function closeSocketQuietly(sock) {
+      if (!sock) return;
+      try {
+        sock.onopen = null;
+        sock.onclose = null;
+        sock.onerror = null;
+        sock.onmessage = null;
+        sock.close();
+      } catch {
+        // Ignore close errors.
+      }
+    }
+
     function disconnect(nextStatus = 'disconnected') {
       clearTimers();
       if (ws) {
-        try {
-          ws.onopen = null;
-          ws.onclose = null;
-          ws.onerror = null;
-          ws.onmessage = null;
-          ws.close();
-        } catch {
-          // Ignore close errors.
-        }
+        const prev = ws;
         ws = null;
+        closeSocketQuietly(prev);
       }
       setStatus(nextStatus);
     }
@@ -207,6 +217,13 @@
         return;
       }
 
+      // Close and detach any previous socket cleanly so two sockets can never fight over one sessionId.
+      if (ws) {
+        const prev = ws;
+        ws = null;
+        closeSocketQuietly(prev);
+      }
+
       setStatus('connecting');
       const socket = new WebSocketImpl(config.gatewayUrl);
       ws = socket;
@@ -218,7 +235,7 @@
         sendFrame('hello', {
           token: config.token,
           extensionVersion,
-          capabilities: ['prepare', 'submit', 'clear', 'open_project', 'observe_snapshot', 'popup_independent']
+          capabilities: ['prepare', 'submit', 'clear', 'open_project', 'forget_projects', 'observe_snapshot', 'popup_independent']
         });
         heartbeatTimer = setInterval(() => {
           sendFrame('ping', { ts: Date.now() });
@@ -226,6 +243,7 @@
       };
 
       socket.onmessage = event => {
+        if (ws !== socket) return;
         let msg;
         try {
           msg = JSON.parse(event.data);
@@ -235,6 +253,22 @@
         if (msg.type === 'hello_ack') {
           if (msg.payload?.ok) {
             setStatus('connected');
+            const incoming = Array.isArray(msg.payload?.knownProjects)
+              ? msg.payload.knownProjects
+              : Array.isArray(msg.payload?.knownProjectIds)
+                ? msg.payload.knownProjectIds
+                : [];
+            if (incoming.length > 0) {
+              coordinator?.rememberProjects?.(incoming)?.catch?.(() => {});
+            }
+            coordinator?.listKnownProjects?.()
+              ?.then?.(localList => {
+                const withNames = (localList || []).filter(p => p?.projectId && p?.name);
+                if (withNames.length > 0) {
+                  sendFrame('projects_sync', { projects: withNames.map(p => ({ projectId: p.projectId, name: p.name })) });
+                }
+              })
+              ?.catch?.(() => {});
           } else {
             const errMsg = msg.payload?.error?.message || 'Gateway rejected authentication.';
             setStatus('error', errMsg);
@@ -255,10 +289,12 @@
       };
 
       socket.onerror = () => {
+        if (ws !== socket) return;
         lastError = 'Gateway WebSocket error.';
       };
 
       socket.onclose = () => {
+        if (ws !== socket) return;
         ws = null;
         if (config.remoteEnabled) {
           setStatus('disconnected', lastError || 'Gateway connection closed.');
@@ -272,6 +308,16 @@
     function forwardJobEvent(event) {
       if (status === 'connected') {
         sendFrame('job_event', event, { jobId: event.jobId, sequence: event.seq });
+      }
+    }
+
+    function syncKnownProjects(entries = []) {
+      if (status !== 'connected') return;
+      const projects = (entries || [])
+        .filter(e => e && typeof e.projectId === 'string' && e.projectId)
+        .map(e => ({ projectId: e.projectId, name: typeof e.name === 'string' ? e.name : null }));
+      if (projects.length > 0) {
+        sendFrame('projects_sync', { projects });
       }
     }
 
@@ -423,6 +469,9 @@
     async function start() {
       await loadConfig();
       if (config.remoteEnabled && config.token) {
+        if (ws && (ws.readyState === 0 || ws.readyState === 1)) {
+          return;
+        }
         connect();
       } else {
         setStatus('disabled');
@@ -438,7 +487,8 @@
       requestOneClickPair,
       unpair,
       getStatus,
-      forwardJobEvent
+      forwardJobEvent,
+      syncKnownProjects
     };
   }
 

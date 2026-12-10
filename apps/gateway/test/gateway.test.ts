@@ -328,12 +328,22 @@ describe('Gateway M3: Streamable HTTP MCP, durable jobs, security, and fault inj
     });
     expect(denied.status).toBe(403);
 
-    // 7. Local dashboard serves HTML with strict CSP and zero external CDN links
+    // 7. Local dashboard serves HTML with strict CSP, inline SVG brand icon, KPI strip, filters, docs links, and zero external CDNs or inline handlers
     const dash = await fetch(`${started.url}/`);
     expect(dash.status).toBe(200);
     expect(dash.headers.get('content-security-policy')).toContain("default-src 'none'");
     const html = await dash.text();
-    expect(html).not.toMatch(/https?:\/\/cdn\./i);
+    expect(html).not.toMatch(/https?:\/\/(cdn\.|fonts\.googleapis\.com)/i);
+    expect(html).not.toMatch(/\sonclick=/i);
+    expect(html).toContain('viewBox="0 0 32 32"');
+    expect(html).toContain('kpi-grid');
+    expect(html).toContain('detail-stats');
+    expect(html).toContain('data-filter="uncertain"');
+    expect(html).toContain('id="copyDiagBtn"');
+    expect(html).toContain('https://github.com/Tazzat-Lab/stitch-orchestrator');
+    expect(html).toContain('docs/GETTING-STARTED.md');
+    expect(html).toContain('/[_\\s-]+/');
+    expect(html).toContain('/^v(\\d+).*/');
 
     // 8. Narrow CORS preflight works for verified chrome-extension:// pairing exchange and blocks web origins
     const extOrigin = 'chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
@@ -558,5 +568,38 @@ describe('Gateway M3: Streamable HTTP MCP, durable jobs, security, and fault inj
     const lanDash = await fetch(`${lanStarted.url}/`, { headers: { 'Sec-Fetch-Site': 'none' } });
     expect(lanDash.status).toBe(200);
     expect(lanDash.headers.get('set-cookie')).toBeNull();
+  });
+
+  it('saved projects: remove from list keeps history and reappears on sync; delete all data erases it', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'stitch-orch-projects-'));
+    cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
+    const store = new GatewayStore(join(dir, 'gateway.sqlite'));
+    store.upsertKnownProjects([{ projectId: 'proj_a', name: 'Alpha' }, { projectId: 'proj_b', name: 'Beta' }]);
+    const job = store.createJob({
+      callerId: 'agent_1',
+      idempotencyKey: 'k1',
+      requestHash: 'h1',
+      projectId: 'proj_a',
+      mode: 'prepare',
+      missingReferencePolicy: 'strict'
+    });
+    store.updateJob(job.jobId, { state: 'completed' });
+
+    store.hideProject('proj_a');
+    expect(store.listKnownProjects().map(p => p.projectId)).toEqual(['proj_b']);
+    expect(store.listJobs(10, 'proj_a')).toHaveLength(1);
+
+    store.upsertKnownProjects([{ projectId: 'proj_a', name: 'Alpha' }]);
+    const summary = store.listProjectSummaries().find(p => p.projectId === 'proj_a')!;
+    expect(summary.jobCount).toBe(1);
+    expect(summary.eventCount).toBeGreaterThan(0);
+
+    const deleted = store.deleteProjectData('proj_a');
+    expect(deleted.jobs).toBe(1);
+    expect(store.listJobs(10, 'proj_a')).toHaveLength(0);
+    expect(store.listKnownProjects().map(p => p.projectId)).toEqual(['proj_b']);
+    store.upsertKnownProjects([{ projectId: 'proj_a', name: 'Alpha' }]);
+    expect(store.listKnownProjects().map(p => p.projectId).sort()).toEqual(['proj_a', 'proj_b']);
+    store.close();
   });
 });

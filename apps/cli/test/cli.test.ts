@@ -7,6 +7,7 @@ import { createGateway } from '@stitch-orchestrator/gateway';
 import {
   applyHttpMcpRegistration,
   checkForUpdates,
+  CLI_VERSION,
   compareSemver,
   createPairingCode,
   detectAllClients,
@@ -229,6 +230,8 @@ describe('@stitch-orchestrator/cli (M4)', () => {
     expect(avail.cli.updateAvailable).toBe(true);
 
     // 2. Doctor surfaces update notice in report.updates & nextActions
+    // Doctor compares against the installed package version, which changes each release.
+    advertised = `${Number(CLI_VERSION.split('.')[0]) + 1}.0.0`;
     const dir = mkdtempSync(join(tmpdir(), 'stitch-cli-upd-'));
     cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
     const doc = await runDoctor({
@@ -239,10 +242,12 @@ describe('@stitch-orchestrator/cli (M4)', () => {
       registryUrl,
       releasesApiUrl: null
     });
+    expect(doc.updates?.cli.latest).toBe(advertised);
     expect(doc.updates?.cli.updateAvailable).toBe(true);
     expect(doc.nextActions.some(a => a.includes('stitch-orchestrator update --apply'))).toBe(true);
 
     // 3. Dry-run update returns commands without installing
+    advertised = '0.1.0-alpha.2';
     let installedSpec: string | null = null;
     let restarted = false;
     const dryUpd = await runUpdate({

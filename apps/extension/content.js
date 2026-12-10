@@ -1,4 +1,6 @@
 (() => {
+  if (globalThis.__stitchOrchestratorContentLoaded) return;
+  globalThis.__stitchOrchestratorContentLoaded = true;
   const {parse,choose,matches,normalize,canonical}=globalThis.StitchCore;
   const EDITOR='[data-testid="agent-prompt-input"] .tiptap.ProseMirror[contenteditable="true"]';
   const CHIP='[data-mention-chip]';
@@ -209,8 +211,35 @@
   chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
     if(sender.id!==chrome.runtime.id||!msg?.stitch) return;
     if(msg.stitch==='projectInfo'){
-      const titles=[...document.querySelectorAll('[data-ui-piece="topbar"] button.cursor-text.truncate')].filter(visible);
-      reply({name:titles.length===1?titles[0].textContent.trim():null});return;
+      const isGeneric=t=>!t||/^(?:Stitch(?:\s*[-–—|]\s*Projects)?|Projects|Untitled(?:\s+project)?)$/i.test(t.trim());
+      const readText=el=>{
+        if(!el)return '';
+        if(/^(?:INPUT|TEXTAREA)$/.test(el.tagName)&&typeof el.value==='string')return el.value.trim();
+        return (el.textContent||'').trim();
+      };
+      const selectors=[
+        '[data-ui-piece="topbar"] button.text-label-lg.font-bold.truncate',
+        '[data-ui-piece="topbar"] button.cursor-text.truncate',
+        '[data-ui-piece="topbar"] input[aria-label*="project" i]',
+        '[data-ui-piece="topbar"] [contenteditable="true"]',
+        '[data-ui-piece="topbar"] button.truncate',
+        '[data-ui-piece="topbar"] h1',
+        '[aria-label*="Rename" i]',
+        '[data-testid*="project-title" i]',
+        'header button.cursor-text.truncate',
+        'header h1'
+      ];
+      let foundName=null;
+      for(const sel of selectors){
+        const vals=[...document.querySelectorAll(sel)].filter(el=>el.offsetWidth||el.offsetHeight||el.getClientRects().length).map(readText).filter(t=>!isGeneric(t));
+        const unique=[...new Set(vals)];
+        if(unique.length===1){foundName=unique[0];break;}
+      }
+      if(!foundName){
+        const docTitle=(document.title||'').replace(/\s*[-–—|]\s*(?:Google\s+)?Stitch$/i,'').trim();
+        if(!isGeneric(docTitle))foundName=docTitle;
+      }
+      reply({name:foundName});return;
     }
     if(msg.stitch==='probe'){reply({count:editors().length,url:location.origin+location.pathname,active:!!run?.active});return;}
     if(msg.stitch==='observeSnapshot'){reply(globalThis.StitchObserver?globalThis.StitchObserver.snapshot(document):null);return;}

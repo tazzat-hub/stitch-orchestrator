@@ -3,6 +3,7 @@
   // Owns project locking, durable checkpoints, tab opening/verification,
   // and execution for both manual popup requests and remote gateway commands.
   const STORAGE_KEY = 'stitch_coordinator_state_v1';
+  const KNOWN_PROJECTS_KEY = 'stitch_known_projects_v1';
   const PROJECT_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
   const STITCH_ORIGIN = 'https://stitch.google.com';
 
@@ -185,20 +186,50 @@
       );
     }
 
-    async function getProjectName(tabId, projectPath) {
+    async function ensureInjected(tabId) {
+      if (!chromeApi?.scripting?.executeScript || !Number.isInteger(tabId)) return false;
       try {
+        await chromeApi.scripting.executeScript({
+          target: { tabId, allFrames: true },
+          world: 'MAIN',
+          files: ['editor-bridge.js']
+        });
+        await chromeApi.scripting.executeScript({
+          target: { tabId, allFrames: true },
+          files: ['core.js', 'observer.js', 'content.js']
+        });
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    async function getProjectName(tabId, projectPath) {
+      const readOnce = async () => {
         const frames = await framesFor(tabId, projectPath);
+        let responded = false;
         const names = await Promise.all(
           frames.map(async f => {
             try {
-              return (await sendToFrame(destination(tabId, f), 'projectInfo'))?.name;
+              const res = await sendToFrame(destination(tabId, f), 'projectInfo');
+              responded = true;
+              return res?.name || null;
             } catch {
               return null;
             }
           })
         );
         const unique = [...new Set(names.filter(Boolean))];
-        return unique.length === 1 ? unique[0] : null;
+        return { responded, name: unique.length === 1 ? unique[0] : null };
+      };
+      try {
+        const first = await readOnce();
+        if (first.name) return first.name;
+        if (await ensureInjected(tabId)) {
+          const second = await readOnce();
+          return second.name;
+        }
+        return null;
       } catch {
         return null;
       }
@@ -238,16 +269,25 @@
 
     async function findEditorTarget(tabId, projectPath) {
       const tab = await assertTab(tabId, projectPath);
-      const frames = await framesFor(tab.id, projectPath);
-      const found = [];
-      for (const f of frames) {
-        try {
-          const dest = destination(tab.id, f);
-          const probe = await sendToFrame(dest, 'probe');
-          if (probe?.count) found.push({ ...dest, count: probe.count, active: !!probe.active });
-        } catch {
-          // Frame not ready or not an editor frame.
+      const scan = async () => {
+        const frames = await framesFor(tab.id, projectPath);
+        const found = [];
+        let anyResponded = false;
+        for (const f of frames) {
+          try {
+            const dest = destination(tab.id, f);
+            const probe = await sendToFrame(dest, 'probe');
+            anyResponded = true;
+            if (probe?.count) found.push({ ...dest, count: probe.count, active: !!probe.active });
+          } catch {
+            // Frame not ready or not an editor frame.
+          }
         }
+        return { found, anyResponded };
+      };
+      let { found, anyResponded } = await scan();
+      if (!anyResponded && (await ensureInjected(tab.id))) {
+        ({ found } = await scan());
       }
       if (found.length !== 1 || found[0].count !== 1) {
         const err = new Error(
@@ -309,8 +349,11 @@
       }
 
       if (!openIfMissing) {
-        const err = new Error(`No open Stitch tab found for project ${projectId}.`);
-        err.code = 'PROJECT_NOT_FOUND';
+        const err = new Error(
+          `No open Stitch tab found for project ${projectId}. Ask the user whether to open https://stitch.google.com/projects/${projectId} in their active browser via browser_open_project (openIfMissing: true, activate: true) or let them open it manually.`
+        );
+        err.code = 'TAB_CLOSED';
+        err.requiresUserAction = true;
         throw err;
       }
 
@@ -321,7 +364,25 @@
 
       const openPromise = (async () => {
         const url = `${STITCH_ORIGIN}${path}`;
-        const created = await chromeApi.tabs.create({ url, active: !!activate });
+        let targetWindowId = null;
+        try {
+          if (chromeApi.windows?.getLastFocused) {
+            const w = await chromeApi.windows.getLastFocused({ windowTypes: ['normal'] });
+            if (w && Number.isInteger(w.id)) targetWindowId = w.id;
+          }
+        } catch {
+          // Fall back to Chrome default window selection.
+        }
+        const createOpts = { url, active: !!activate };
+        if (targetWindowId !== null) createOpts.windowId = targetWindowId;
+        const created = await chromeApi.tabs.create(createOpts);
+        if (activate && chromeApi.windows?.update && Number.isInteger(created.windowId)) {
+          try {
+            await chromeApi.windows.update(created.windowId, { focused: true });
+          } catch {
+            // Non-fatal if OS blocks window focus.
+          }
+        }
         return {
           tabId: created.id,
           windowId: created.windowId,
@@ -897,6 +958,81 @@
       }
     }
 
+    async function rememberProjects(entries = []) {
+      if (!chromeApi?.storage?.local?.get || !chromeApi?.storage?.local?.set) return {};
+      try {
+        const stored = (await chromeApi.storage.local.get(KNOWN_PROJECTS_KEY))?.[KNOWN_PROJECTS_KEY];
+        const map = stored && typeof stored === 'object' ? { ...stored } : {};
+        let changed = false;
+        const ts = now();
+        for (const raw of entries || []) {
+          const item = typeof raw === 'string' ? { projectId: raw } : raw;
+          const projectId = item?.projectId || projectIdFromPath(item?.path || '');
+          if (!projectId || !PROJECT_ID_RE.test(projectId)) continue;
+          const prev = map[projectId] || { projectId, path: `/projects/${projectId}`, name: null, updatedAt: ts };
+          const incomingName = typeof item?.name === 'string' && item.name.trim() ? item.name.trim() : null;
+          const nextName = incomingName || prev.name || null;
+          const incomingWorked = Number.isFinite(item?.lastWorkedAt) ? item.lastWorkedAt : 0;
+          const nextWorked = Math.max(prev.lastWorkedAt || 0, incomingWorked);
+          if (!map[projectId] || nextName !== prev.name || nextWorked !== (prev.lastWorkedAt || 0)) {
+            map[projectId] = {
+              projectId,
+              path: `/projects/${projectId}`,
+              name: nextName,
+              updatedAt: nextName !== prev.name || !map[projectId] ? ts : prev.updatedAt || ts,
+              lastWorkedAt: nextWorked
+            };
+            changed = true;
+          }
+        }
+        if (changed) {
+          await chromeApi.storage.local.set({ [KNOWN_PROJECTS_KEY]: map });
+        }
+        return map;
+      } catch {
+        return {};
+      }
+    }
+
+    async function forgetProjects(projectIds = null) {
+      if (!chromeApi?.storage?.local?.get || !chromeApi?.storage?.local?.set) return {};
+      const stored = (await chromeApi.storage.local.get(KNOWN_PROJECTS_KEY))?.[KNOWN_PROJECTS_KEY];
+      const map = stored && typeof stored === 'object' ? { ...stored } : {};
+      if (projectIds === null) {
+        for (const id of Object.keys(map)) delete map[id];
+      } else {
+        for (const id of projectIds) delete map[id];
+      }
+      await chromeApi.storage.local.set({ [KNOWN_PROJECTS_KEY]: map });
+      return map;
+    }
+
+    async function listKnownProjects() {
+      await hydrate();
+      let map = {};
+      if (chromeApi?.storage?.local?.get) {
+        try {
+          const stored = (await chromeApi.storage.local.get(KNOWN_PROJECTS_KEY))?.[KNOWN_PROJECTS_KEY];
+          if (stored && typeof stored === 'object') map = { ...stored };
+        } catch {
+          // Ignore storage read failure.
+        }
+      }
+      for (const job of jobs.values()) {
+        if (job.projectId && PROJECT_ID_RE.test(job.projectId) && !map[job.projectId]) {
+          map[job.projectId] = {
+            projectId: job.projectId,
+            path: `/projects/${job.projectId}`,
+            name: null,
+            updatedAt: job.updatedAt || job.createdAt || now()
+          };
+        }
+      }
+      return Object.values(map).sort(
+        (a, b) => (b.lastWorkedAt || b.updatedAt || 0) - (a.lastWorkedAt || a.updatedAt || 0)
+      );
+    }
+
     async function getState() {
       await hydrate();
       return {
@@ -908,6 +1044,9 @@
     return {
       hydrate,
       listProjects,
+      rememberProjects,
+      forgetProjects,
+      listKnownProjects,
       openOrReuseProject,
       activateTab,
       runPrepare,
