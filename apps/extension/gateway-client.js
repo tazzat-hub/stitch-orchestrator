@@ -18,7 +18,7 @@
     }
   }
 
-  function createGatewayClient({ coordinator, chrome: chromeApi = globalThis.chrome, WebSocketImpl = globalThis.WebSocket, extensionVersion = '0.5.0', onStatusChange = () => {} }) {
+  function createGatewayClient({ coordinator, chrome: chromeApi = globalThis.chrome, WebSocketImpl = globalThis.WebSocket, extensionVersion = '0.6.0', onStatusChange = () => {} }) {
     let config = {
       remoteEnabled: false,
       gatewayUrl: 'ws://127.0.0.1:47831/ws',

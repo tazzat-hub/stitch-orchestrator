@@ -60,7 +60,7 @@ const coordinator = globalThis.StitchCoordinator
   : null;
 
 if (coordinator && globalThis.StitchGatewayClient) {
-  const version = chrome.runtime?.getManifest?.()?.version || '0.5.0';
+  const version = chrome.runtime?.getManifest?.()?.version || '0.6.0';
   const RECONNECT_ALARM = 'stitch-gateway-watchdog';
   const syncAlarm = gwStatus => {
     if (!chrome.alarms) return;
