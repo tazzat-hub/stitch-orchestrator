@@ -1,0 +1,1428 @@
+<!doctype html>
+<!-- Generated with node scripts/generate-pages-demos.mjs. -->
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stitch Orchestrator</title>
+
+<style>:root{
+  color-scheme:dark;
+  --bg:#202123;
+  --composer:#1b1c1e;
+  --surface:#292a2c;
+  --low:#252628;
+  --high:#313236;
+  --border:#36373a;
+  --strong:#45464a;
+  --text:#f1f1f1;
+  --secondary:#b4b5b9;
+  --muted:#85868b;
+  --primary:#eeeef0;
+  --lavender:#a69af5;
+  --violet:#8065b6;
+  --cyan:#416777;
+  --ok:#8be0b5;
+  --ok-bg:#182c25;
+  --ok-border:#2b5243;
+  --error:#f2a3a3;
+  --error-bg:#3a2324;
+  --error-border:#6b3436;
+  --warning:#e8c68a;
+  --warning-bg:#2c261b;
+  --warning-border:#5b4b2a;
+  --ease:cubic-bezier(.2,0,0,1);
+  background:var(--bg);
+  color:var(--text);
+  font:13px/1.45 Roboto,"Segoe UI",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{overflow-x:hidden}
+body{margin:0;padding:12px 14px;width:100%;min-width:0;max-width:900px;margin-inline:auto}
+header{display:flex;align-items:center;gap:6px;padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:12px;min-width:0}
+h1{font-size:14.5px;font-weight:550;margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header small{font-size:11px;color:var(--secondary);margin-right:auto;flex:none}
+.brand-icon{width:24px;height:24px;flex:none}
+h2{font-size:14px;font-weight:550;margin:0}
+p{margin:0}
+main{display:flex;flex-direction:column;gap:12px}
+label{font-weight:500}
+button,select,summary{font:inherit;color:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;border:1px solid var(--border);border-radius:999px;background:var(--surface);padding:6px 12px;cursor:pointer;transition:background 150ms var(--ease),border-color 150ms var(--ease),transform 150ms var(--ease)}
+button:hover:not(:disabled){background:#343538;border-color:var(--strong)}
+button:active:not(:disabled){transform:scale(.97)}
+button:disabled,select:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,select:focus-visible,summary:focus-visible,input:focus-visible+span{outline:2px solid var(--lavender);outline-offset:2px}
+svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.icon-button{width:32px;min-height:32px;height:32px;padding:0;flex:none}
+@keyframes icon-spin{to{transform:rotate(360deg)}}
+#refresh.spinning svg{animation:icon-spin .75s linear infinite}
+
+/* Target row & custom dropdowns */
+.target-box label{display:block;font-size:12px;color:var(--secondary);margin-bottom:6px}
+.target-row{display:flex;gap:8px;align-items:stretch}
+.target-row .custom-select{flex:1;min-width:0}
+#activateTab{height:40px;min-height:40px;padding:0 13px;border-radius:12px;white-space:nowrap;flex:none;font-size:12.5px}
+#activateTab.is-open-action{border-color:var(--lavender);color:#dad4ff;background:#272438}
+#activateTab.is-open-action:hover:not(:disabled){background:#302b47;border-color:#b8aefa}
+
+.custom-select{position:relative;width:100%;min-width:0}
+.select-trigger{width:100%;height:40px;min-height:40px;border-radius:12px;background:var(--low);border:1px solid var(--border);padding:0 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;font-size:12.5px;color:var(--text)}
+.custom-select.compact .select-trigger{height:36px;min-height:36px;border-radius:10px;font-size:12px}
+.select-trigger:hover:not(:disabled){background:var(--surface);border-color:var(--strong)}
+.select-trigger[aria-expanded="true"]{border-color:var(--lavender);background:var(--surface)}
+.select-trigger:active:not(:disabled){transform:none}
+.select-trigger-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.select-trigger-text.placeholder{color:var(--secondary)}
+.select-chevron{width:15px;height:15px;color:var(--secondary);transition:transform 150ms var(--ease);flex:none;margin-right:2px}
+.select-trigger[aria-expanded="true"] .select-chevron{transform:rotate(180deg);color:var(--lavender)}
+
+.select-menu{position:absolute;left:0;right:0;top:calc(100% + 5px);z-index:60;background:var(--low);border:1px solid var(--strong);border-radius:12px;padding:6px;box-shadow:0 10px 28px rgba(0,0,0,0.52);max-height:280px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;display:flex;flex-direction:column;gap:3px}
+.select-group-label{flex:none;font-size:10.5px;font-weight:600;letter-spacing:0.45px;text-transform:uppercase;color:var(--muted);padding:6px 9px 3px;line-height:1.3}
+.select-divider{flex:none;height:1px;background:var(--border);margin:4px 4px}
+.select-option{flex:none;width:100%;height:auto;min-height:0;border:1px solid transparent;border-radius:9px;background:transparent;padding:8px 10px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;text-align:left;cursor:pointer;line-height:1.35}
+.select-option:hover,.select-option.focused{background:var(--surface);border-color:var(--border)}
+.select-option[aria-selected="true"]{background:#29263a;border-color:rgba(166,154,245,0.55)}
+.select-option:active{transform:none}
+.select-option-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;width:100%}
+.select-option-title{display:block;font-size:12.5px;line-height:1.35;font-weight:500;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.select-option-sub{display:block;font-family:ui-monospace,Consolas,monospace;font-size:11px;line-height:1.35;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%}
+.opt-badge{display:inline-flex;align-items:center;justify-content:center;line-height:1;font-size:10px;font-weight:600;padding:3px 8px;border-radius:999px;flex:none;letter-spacing:0.2px}
+.opt-badge.active{background:var(--ok-bg);border:1px solid var(--ok-border);color:var(--ok)}
+.opt-badge.closed{background:var(--surface);border:1px solid var(--border);color:var(--secondary)}
+.select-empty{padding:10px 9px;font-size:12px;color:var(--secondary)}
+
+.meta{font-size:11px;color:var(--secondary);overflow-wrap:anywhere}
+.target-box .meta{margin-top:5px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* Composer */
+@property --composer-angle{syntax:'<angle>';initial-value:0deg;inherits:false}
+@keyframes composer-orbit{to{--composer-angle:360deg}}
+.composer-shell{padding:1px;border-radius:16px;background:conic-gradient(from var(--composer-angle),#36373a 0deg,#36373a 65deg,#8065b6 115deg,#a69af5 155deg,#416777 205deg,#36373a 265deg,#36373a 360deg);animation:composer-orbit 10s linear infinite}
+.composer-shell:focus-within{background:conic-gradient(from var(--composer-angle),#36373a 0deg,#8065b6 60deg,#a69af5 125deg,#416777 195deg,#36373a 260deg,#36373a 360deg)}
+.composer-inner{padding:12px;border-radius:15px;background:radial-gradient(ellipse at bottom right,rgba(128,101,182,.09),transparent 65%),var(--composer);display:flex;flex-direction:column;gap:8px}
+textarea{width:100%;min-height:132px;height:clamp(140px,29vh,320px);resize:vertical;max-height:55vh;background:transparent;border:0;padding:0;color:var(--text);font-family:inherit;font-size:13px;line-height:1.55;outline:none;overflow:auto}
+textarea::placeholder{color:var(--secondary)}
+textarea:disabled{opacity:.8}
+.composer-tools{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.policy-details{flex:1;min-width:0}
+.policy-details summary{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border);background:var(--low);border-radius:999px;padding:5px 9px;cursor:pointer;font-size:11px}
+.policy-content{padding-top:8px;max-width:100%;display:flex;flex-direction:column;gap:6px}
+.policy-content label{display:block;font-size:11px;color:var(--secondary)}
+.toggle{display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;white-space:nowrap;padding-block:5px}
+.toggle input{position:absolute;opacity:0;width:1px;height:1px}
+.switch{width:30px;height:17px;border:1px solid var(--strong);background:#36373a;border-radius:99px;position:relative;transition:background 150ms var(--ease)}
+.switch:after{content:'';position:absolute;width:11px;height:11px;top:2px;left:2px;border-radius:50%;background:var(--secondary);transition:transform 150ms var(--ease)}
+.toggle input:checked+.switch{background:var(--lavender);border-color:var(--lavender)}
+.toggle input:checked+.switch:after{transform:translateX(13px);background:var(--bg)}
+.toggle:has(input:disabled){opacity:.55;cursor:not-allowed}
+.reference-details{font-size:11px;color:var(--secondary)}
+#referenceChips{display:flex;flex-wrap:wrap;gap:4px;max-height:75px;overflow:auto;padding-top:5px}
+#referenceChips span{color:#cbc3ff;background:#303036;padding:2px 7px;border-radius:99px;overflow-wrap:anywhere;max-width:100%}
+.actions,.secondary-actions{display:flex;gap:8px}
+.actions #prepare{flex:1;background:var(--primary);color:var(--bg);border-color:var(--primary);font-weight:600}
+.actions #prepare:hover:not(:disabled){background:white}
+.secondary-actions button{flex:1;background:transparent;font-size:12px}
+.secondary-actions button:hover:not(:disabled){background:var(--low)}
+
+/* Activity block */
+.activity-section{border-top:1px solid var(--border);padding-top:12px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.activity-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.activity-title-group{display:flex;align-items:center;gap:8px}
+.activity-heading button{font-size:11px;min-height:26px;padding:4px 9px;background:transparent}
+.status-pill{font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--border);background:var(--low);color:var(--secondary);letter-spacing:0.15px}
+.status-pill[data-tone="busy"]{border-color:rgba(166,154,245,0.5);background:#29263a;color:var(--lavender)}
+.status-pill[data-tone="success"]{border-color:var(--ok-border);background:var(--ok-bg);color:var(--ok)}
+.status-pill[data-tone="warning"]{border-color:var(--warning-border);background:var(--warning-bg);color:var(--warning)}
+.status-pill[data-tone="error"]{border-color:var(--error-border);background:var(--error-bg);color:var(--error)}
+.state-card{background:var(--composer);border:1px solid var(--border);border-radius:10px;padding:9px 11px;display:flex;flex-direction:column;gap:4px}
+.state-card[data-tone="busy"]{border-color:rgba(166,154,245,0.45)}
+.state-card[data-tone="success"]{border-color:var(--ok-border);background:rgba(24,44,37,0.45)}
+.state-card[data-tone="warning"]{border-color:var(--warning-border);background:rgba(44,38,27,0.45)}
+.state-card[data-tone="error"]{border-color:var(--error-border);background:rgba(58,35,36,0.45)}
+#state{font-size:12.5px;font-weight:500;overflow-wrap:anywhere;color:var(--text)}
+#state[data-tone="idle"]{color:var(--secondary);font-weight:450}
+#state[data-tone="success"]{color:var(--ok)}
+#state[data-tone="error"]{color:var(--error)}
+#state[data-tone="warning"]{color:var(--warning)}
+#state[data-tone="busy"]{color:var(--lavender)}
+#stateHint:empty{display:none}
+.progress-label{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--secondary);margin:2px 0 4px}
+progress{display:block;width:100%;height:5px;appearance:none;border:0;border-radius:99px;background:var(--border);overflow:hidden}
+progress::-webkit-progress-bar{background:var(--border)}
+progress::-webkit-progress-value{background:var(--lavender);border-radius:99px;transition:width 220ms var(--ease)}
+#activity{list-style:none;padding:0;margin:0;max-height:220px;overflow:auto;scrollbar-width:thin}
+#activity:empty{display:none}
+#activity li{display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px;padding:7px 2px;border-bottom:1px solid var(--border);align-items:start}
+.event-label{font-size:11px;color:var(--secondary);font-weight:500}
+.event-label[data-kind=success],.event-label[data-kind=reference][data-label=Verified]{color:var(--ok)}
+.event-label[data-kind=error]{color:var(--error)}
+.event-label[data-kind=warning]{color:var(--warning)}
+.event-detail{font-size:12px;overflow-wrap:anywhere;min-width:0}
+.event-ref{color:var(--lavender);font-weight:500;margin-right:7px}
+.event-node{display:none}
+#diagnostics{font-size:11px;color:var(--secondary)}
+summary{cursor:pointer}
+pre{font:11px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto}
+#recovery{border:1px solid var(--error-border);background:rgba(58,35,36,0.35);border-radius:10px;padding:9px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;color:var(--secondary);font-size:12px}
+#recovery small{font-size:11px}
+
+/* Gateway, guides, footer */
+.setup-box{background:var(--composer);border:1px solid var(--border);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:5px}
+.setup-title{font-size:11px;font-weight:550;color:var(--text)}
+.setup-steps{margin:0;padding-left:16px;font-size:11px;line-height:1.5;color:var(--secondary);display:flex;flex-direction:column;gap:2px}
+.setup-box code,.guide-body code{font-family:ui-monospace,Consolas,monospace;font-size:10.5px;color:#dad4ff;background:var(--low);padding:1px 4px;border-radius:4px}
+.guide-section{border-top:1px solid var(--border);padding-top:10px;font-size:12px}
+.guide-section summary{color:var(--secondary);font-weight:500}
+.guide-body{display:flex;flex-direction:column;gap:6px;padding-top:7px}
+.panel-footer{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:8px}
+.footer-links{display:inline-flex;align-items:center;gap:6px}
+.footer-links .sep{color:var(--muted);font-size:11px}
+.gw-badge{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);background:var(--low);color:var(--secondary);white-space:nowrap}
+.gw-badge[data-state=connected]{border-color:var(--lavender);color:var(--lavender)}
+.gw-badge[data-state=connecting]{border-color:var(--cyan);color:var(--secondary)}
+.gw-badge[data-state=error]{border-color:var(--error);color:var(--error)}
+.gateway-section{border-top:1px solid var(--border);padding-top:10px;font-size:12px}
+.gateway-section summary{color:var(--secondary);font-weight:500}
+.gateway-body{display:flex;flex-direction:column;gap:8px;padding-top:8px}
+.gateway-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gateway-pair-row{display:flex;flex-direction:column;gap:6px}
+.gateway-pair-row input{width:100%;background:var(--low);border:1px solid var(--border);border-radius:10px;padding:7px 10px;color:var(--text);font:inherit;font-size:12px}
+.meta-link{color:var(--lavender);font-size:11px;text-decoration:none}
+.meta-link:hover{text-decoration:underline}
+.primary-subtle{border-color:var(--lavender);color:var(--lavender)}
+.manual-pair{font-size:11px;color:var(--secondary);margin-top:2px}
+
+body:has(#state[data-tone=busy]) .composer-shell{animation-duration:8s}
+body:has(#state[data-tone=success]) .composer-shell{animation:none;background:var(--strong)}
+body:has(#state[data-tone=warning]) .composer-shell{animation:none;background:var(--warning)}
+body:has(#state[data-tone=error]) .composer-shell{animation:none;background:var(--error)}
+.motion-paused .composer-shell{animation-play-state:paused}
+
+@media(max-width:440px){
+  body{padding:10px 12px}
+  header{gap:5px}
+  h1{font-size:13.5px}
+  header small{display:none}
+  .gw-badge{margin-left:auto;font-size:10.5px;padding:2px 7px}
+  #activateTab{padding:0 10px;font-size:12px}
+}
+@media(max-width:390px){
+  #activateTabLabel{display:none}
+  #activateTab{width:40px;padding:0}
+  .composer-inner{padding:10px}
+  #activity{max-height:170px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header small{display:none}header h1{margin-right:auto}</style>
+</head>
+<body>
+<header>
+  <img class="brand-icon" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgZmlsbD0ibm9uZSI+PHJlY3QgeD0iNSIgeT0iNiIgd2lkdGg9IjEzIiBoZWlnaHQ9IjE1IiByeD0iMyIgc3Ryb2tlPSIjQjRCNUI5IiBzdHJva2Utd2lkdGg9IjIiLz48cmVjdCB4PSIxNCIgeT0iMTEiIHdpZHRoPSIxMyIgaGVpZ2h0PSIxNSIgcng9IjMiIGZpbGw9IiMyMDIxMjMiIHN0cm9rZT0iI0YxRjFGMSIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTExLjUgMTMuNUwyMC41IDE4LjUiIHN0cm9rZT0iI0E2OUFGNSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48Y2lyY2xlIGN4PSIyMC41IiBjeT0iMTguNSIgcj0iMiIgZmlsbD0iI0E2OUFGNSIvPjwvc3ZnPg==" alt="">
+  <h1>Stitch Orchestrator</h1>
+  <small>v0.5.0</small>
+  <span id="gatewayBadge" class="gw-badge" data-state="disabled" title="Local gateway connection status">Local only</span>
+  <button id="toggleViewMode" class="icon-button" type="button" title="Pop out to floating window" aria-label="Pop out to floating window">
+    <svg id="toggleViewIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="14" height="14" rx="2"/><path d="M11 3h10v10M21 3 11 13"/></svg>
+  </button>
+  <button id="refresh" class="icon-button" type="button" title="Refresh open Stitch tabs and project names" aria-label="Refresh open Stitch tabs and project names">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg>
+  </button>
+</header>
+<main>
+  <section class="target-box" aria-label="Target project">
+    <label for="projectTrigger">Target project</label>
+    <div class="target-row">
+      <div id="projectDropdown" class="custom-select">
+        <select id="project" class="sr-only" aria-label="Target Stitch project" tabindex="-1"><option value="">Finding projects…</option></select>
+        <button id="projectTrigger" class="select-trigger" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="projectMenu">
+          <span id="projectTriggerLabel" class="select-trigger-text">Finding projects…</span>
+          <svg class="select-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div id="projectMenu" class="select-menu" role="listbox" aria-label="Stitch projects" hidden></div>
+      </div>
+      <button id="activateTab" type="button" title="Bring selected Stitch tab to front" aria-label="Activate selected tab">
+        <svg id="activateTabIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="14" height="14" rx="2"/><path d="M11 3h10v10M21 3 11 13"/></svg>
+        <span id="activateTabLabel">Activate tab</span>
+      </button>
+    </div>
+    <div id="target" class="meta"></div>
+  </section>
+
+  <section class="composer-shell" aria-label="Prompt composer">
+    <div class="composer-inner">
+      <label class="sr-only" for="prompt">Prompt</label>
+      <textarea id="prompt" spellcheck="false" placeholder="Describe your design or paste a prompt…"></textarea>
+      <div id="refs" class="meta" aria-live="polite">0 mentions · 0 unique references</div>
+      <details id="referenceDetails" class="reference-details" hidden>
+        <summary>View detected references</summary>
+        <div id="referenceChips"></div>
+      </details>
+      <div class="composer-tools">
+        <details id="policyDetails" class="policy-details">
+          <summary title="Missing-reference settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg>
+            Missing refs
+          </summary>
+          <div class="policy-content">
+            <label for="policyTrigger">If a reference is not found</label>
+            <div id="policyDropdown" class="custom-select compact">
+              <select id="missingPolicy" class="sr-only" tabindex="-1">
+                <option value="keep-literal" selected>Keep as text · review before sending</option>
+                <option value="send-literal">Keep as text · allow auto-submit</option>
+                <option value="strict">Stop preparation · strict matching</option>
+              </select>
+              <button id="policyTrigger" class="select-trigger" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="policyMenu">
+                <span id="policyTriggerLabel" class="select-trigger-text">Keep as text · review before sending</span>
+                <svg class="select-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div id="policyMenu" class="select-menu" role="listbox" aria-label="Missing reference policy" hidden></div>
+            </div>
+            <p class="meta">Ambiguous matches and verification failures always stop.</p>
+          </div>
+        </details>
+        <label class="toggle"><input type="checkbox" id="autoSubmit"><span class="switch" aria-hidden="true"></span>Auto-submit</label>
+      </div>
+    </div>
+  </section>
+
+  <div class="actions">
+    <button id="prepare" type="button">Prepare prompt</button>
+    <button id="cancel" type="button" disabled>Cancel</button>
+  </div>
+  <div class="secondary-actions">
+    <button id="clearStitch" type="button">Clear Stitch input</button>
+    <button id="clearPrompt" type="button">Clear local prompt</button>
+  </div>
+
+  <section class="activity-section">
+    <div class="activity-heading">
+      <div class="activity-title-group">
+        <h2>Activity</h2>
+        <span id="activityBadge" class="status-pill" data-tone="idle">Idle</span>
+      </div>
+      <button id="copyLog" type="button" hidden disabled>Copy log</button>
+    </div>
+    <div id="stateCard" class="state-card" data-tone="idle">
+      <div id="state" role="status">Select an open or saved Stitch project above to begin.</div>
+      <div id="stateHint" class="meta"></div>
+      <div id="runTarget" class="meta" hidden></div>
+    </div>
+    <div id="progress" hidden>
+      <div class="progress-label"><span id="progressText"></span><span id="progressPercent"></span></div>
+      <progress id="progressBar" max="1" value="0"></progress>
+    </div>
+    <div id="recovery" hidden>
+      <p>Inspect the Stitch draft before retrying. A partial draft may remain.</p>
+      <button id="retry" type="button">Clear &amp; retry</button>
+      <small>Retry prepares only; it does not auto-submit.</small>
+    </div>
+    <ol id="activity" aria-label="Operation activity"></ol>
+    <details id="diagnostics" hidden>
+      <summary>Technical diagnostics</summary>
+      <pre id="log"></pre>
+    </details>
+  </section>
+
+  <details id="gatewayDetails" class="gateway-section">
+    <summary>Local gateway &amp; pairing (optional AI agent MCP)</summary>
+    <div class="gateway-body">
+      <div class="gateway-row">
+        <label class="toggle"><input type="checkbox" id="remoteEnabled"><span class="switch" aria-hidden="true"></span>Allow remote MCP</label>
+        <a id="dashboardLink" class="meta-link" aria-disabled="true" target="_blank" rel="noopener noreferrer">Dashboard</a>
+      </div>
+      <div id="gatewayMeta" class="meta">Remote execution is off by default. Manual mode works completely standalone without a gateway.</div>
+      <div class="setup-box">
+        <div class="setup-title">Want AI agent automation (Claude Code, Codex, Antigravity)?</div>
+        <ol class="setup-steps">
+          <li>Run <code>npx @stitch-orchestrator/cli init --apply</code></li>
+          <li>Start the local gateway: <code>npx @stitch-orchestrator/cli start</code></li>
+          <li>Click <strong>1-click connect</strong> below and approve in the local dashboard.</li>
+          <li>Optional skill plugins: Claude Code <code>/plugin marketplace add Tazzat-Lab/stitch-orchestrator</code>, or Codex/Antigravity plugins from Releases.</li>
+        </ol>
+        <a class="meta-link" aria-disabled="true" target="_blank" rel="noopener noreferrer">Full MCP &amp; plugin setup guide ↗</a>
+      </div>
+      <div class="gateway-pair-row">
+        <input id="gatewayUrl" type="url" value="http://127.0.0.1:47831" aria-label="Local gateway URL" placeholder="http://127.0.0.1:47831">
+      </div>
+      <div class="secondary-actions">
+        <button id="oneClickPair" class="primary-subtle" type="button">1-click connect (localhost)</button>
+        <button id="unpairGateway" type="button">Kill switch &amp; unpair</button>
+      </div>
+      <details id="manualPairDetails" class="manual-pair">
+        <summary>Manual pairing code (CLI / LAN)</summary>
+        <div class="gateway-pair-row" style="margin-top:6px">
+          <input id="pairingCode" type="text" autocomplete="off" spellcheck="false" aria-label="One-time pairing code" placeholder="One-time pairing code">
+          <button id="pairGateway" type="button">Pair with code</button>
+        </div>
+      </details>
+    </div>
+  </details>
+
+  <details id="guideDetails" class="guide-section">
+    <summary>Quick guide &amp; docs</summary>
+    <div class="guide-body">
+      <p class="meta"><strong>Standalone mode:</strong> Works directly in Chrome with no gateway. Open a Stitch project, include exact 4-digit screen references like <code>@0001</code>, and click <strong>Prepare prompt</strong> to insert verified native chips.</p>
+      <p class="meta"><strong>Agent mode (optional):</strong> Connect Claude Code, Codex, or Antigravity via the local Streamable HTTP MCP gateway and install agent skill plugins (see <em>Local gateway &amp; pairing</em> above).</p>
+    </div>
+  </details>
+
+  <footer class="panel-footer">
+    <nav class="footer-links" aria-label="Documentation links">
+      <a class="meta-link" aria-disabled="true" target="_blank" rel="noopener noreferrer">Docs &amp; Guide</a>
+      <span class="sep" aria-hidden="true">·</span>
+      <a class="meta-link" aria-disabled="true" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
+  </footer>
+</main>
+<script>
+const chrome = (function extensionFixture(version) {
+  const events = { addListener() {} };
+  const first = '12345678901234567890';
+  const second = '12345678901234567891';
+  const saved = '12345678901234567892';
+  const url = id => 'https://stitch.google.com/projects/' + id;
+  const projects = new Map([[first, 'Example Stitch project'], [second, 'Onboarding exploration'], [saved, 'Archived concepts']]);
+  const tabs = [...projects].slice(0, 2).map(([id, name], i) => ({
+    id: i + 1, windowId: 1, url: url(id), title: name, active: i === 0
+  }));
+  const storage = { stitch_ui_draft_v1: { prompt: 'Use @0101 and @0102 as references for the next screen.' } };
+  const refs = ['0101 — Example screen', '0102 — Next screen'];
+  const localOnly = { status: 'disabled' };
+
+  function prepare(payload) {
+    const chips = [];
+    const skipped = [];
+    const events = ['Demo preparation uses sample screens.'];
+    for (const ref of StitchCore.parse(payload.prompt).filter(token => token.kind === 'mention')) {
+      const match = StitchCore.choose(ref, refs.map(label => ({ label })));
+      if (match.status !== 'unique') {
+        const message = ref.raw + ' does not match a sample screen.';
+        if (match.status === 'ambiguous' || payload.missingPolicy === 'strict') {
+          return { ok: false, job: { events: [...events, 'STOP: ' + message] }, error: { message } };
+        }
+        skipped.push(ref.raw);
+        events.push('Skipped ' + ref.raw + ' — no match in the sample project');
+        continue;
+      }
+      const id = 'node_example_' + match.option.label.slice(0, 4);
+      chips.push({ id, label: match.option.label });
+      events.push('Matched ' + ref.raw + ' → ' + match.option.label, 'Verified native chip ' + id);
+    }
+    events.push('Prepared ' + chips.length + ' native mention(s). Final verification passed.');
+    const promptSubmitted = payload.autoSubmit && (!skipped.length || payload.missingPolicy === 'send-literal');
+    if (promptSubmitted) events.push('Send clicked in demo only. No prompt was sent to Stitch.');
+    if (skipped.length && !promptSubmitted) events.push('Auto-submit held for manual review.');
+    return { ok: true, job: { chips, skipped, events, promptSubmitted } };
+  }
+
+  return {
+    runtime: {
+      getManifest: () => ({ version }),
+      onMessage: events,
+      async sendMessage({ coordinator, payload, projectId }) {
+        switch (coordinator) {
+          case 'getKnownProjects':
+            return { knownProjects: [...projects].map(([projectId, name]) => ({ projectId, name })) };
+          case 'rememberProjects':
+            return { ok: true };
+          case 'getState':
+            return { gateway: localOnly };
+          case 'prepare':
+            return prepare(payload);
+          case 'openProject':
+            tabs.forEach(tab => { tab.active = false; });
+            tabs.push({ id: tabs.length + 1, windowId: 1, url: url(projectId), title: projects.get(projectId), active: true });
+            return { ok: true };
+          default:
+            return { ok: false, error: { message: 'This action requires the installed extension.' } };
+        }
+      }
+    },
+    tabs: {
+      onCreated: events, onRemoved: events, onUpdated: events, onAttached: events, onActivated: events,
+      query: async () => tabs,
+      get: async id => tabs.find(tab => tab.id === id),
+      async update(id) {
+        tabs.forEach(tab => { tab.active = tab.id === id; });
+      },
+      async sendMessage(id) {
+        return { name: tabs.find(tab => tab.id === id)?.title };
+      }
+    },
+    windows: { getAll: async () => [{ id: 1, focused: true }], update: async () => ({ id: 1 }) },
+    webNavigation: {
+      getAllFrames: async id => [{ frameId: 0, url: tabs.find(tab => tab.id === id)?.url }]
+    },
+    storage: { local: { get: async () => storage, set: async entries => Object.assign(storage, entries) } }
+  };
+})("0.6.0");
+</script>
+<script>
+(() => {
+  const canonical = s => s.replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ');
+  const normalize = s => s.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+  function parse(prompt) {
+    const tokens = [];
+    const re = /(?<![\w@])@(?:\{([^{}\n]+)\}|(\d{4})(?![\w]))/g;
+    let last = 0;
+    for (const m of prompt.matchAll(re)) {
+      if (m.index > last) tokens.push({kind:'text', text:prompt.slice(last,m.index)});
+      const title = m[1]?.trim();
+      if (m[1] && !title) throw Error('Empty screen title.');
+      tokens.push({kind:'mention', raw:m[0], id:m[2], title, query:m[2] || title.split(/\s+/)[0]});
+      last = m.index+m[0].length;
+    }
+    if (last < prompt.length) tokens.push({kind:'text',text:prompt.slice(last)});
+    // Never silently treat malformed numeric references as ordinary text.
+    for (const t of tokens) if (t.kind==='text' && /(?<![\w@])@(?:\d|\{)/.test(t.text)) throw Error('Malformed reference. Use @0001 or @{Exact screen title}.');
+    return tokens;
+  }
+  function matches(ref, label) {
+    label = normalize(label).replace(/^@/, '');
+    return ref.title ? label === normalize(ref.title) : label.startsWith(ref.id) && (label.length===ref.id.length || /[\s|:·—–-]/.test(label[ref.id.length]));
+  }
+  function choose(ref, options) {
+    const hits=options.filter(o=>matches(ref,o.label));
+    if (hits.length!==1) return {status:hits.length?'ambiguous':'missing',hits};
+    return {status:'unique',option:hits[0]};
+  }
+  const api={parse,matches,choose,normalize,canonical};
+  globalThis.StitchCore=api;
+  if (typeof module!=='undefined') module.exports=api;
+})();
+
+</script>
+<script>
+(() => {
+  function projectPath(url) {
+    try { const u=new URL(url); return u.origin==='https://stitch.google.com' && /^\/projects\/[^/]+\/?$/.test(u.pathname) ? u.pathname.replace(/\/$/,'') : null; } catch {return null;}
+  }
+  function projects(tabs) {
+    return tabs.flatMap(t=>{const path=projectPath(t.url);return path&&Number.isInteger(t.id)?[{tabId:t.id,windowId:t.windowId,path,title:t.title||'',active:!!t.active,lastAccessed:Number.isFinite(t.lastAccessed)?t.lastAccessed:0}]:[];});
+  }
+  function sameProject(a,b) {return !!a&&!!b&&a.tabId===b.tabId&&a.path===b.path;}
+  function frameMatches(url,path) {try {const u=new URL(url);return ['https://stitch.google.com','https://app-companion-430619.appspot.com'].includes(u.origin)&&u.pathname.replace(/\/$/,'')===path;}catch{return false;}}
+  function activity(events) {
+    const rows=[];let pending=null,verified=0,skipped=0;
+    for(const message of events||[]) {
+      const match=/^Matched (.*?) → (.*)$/.exec(message);
+      if(match){pending={kind:'reference',label:'Matched',ref:match[1],detail:match[2]};rows.push(pending);continue;}
+      if(message.startsWith('Verified native chip ')&&pending){pending.label='Verified';pending.node=message.slice('Verified native chip '.length);verified++;pending=null;continue;}
+      const skip=/^Skipped (.*?) — (.*)$/.exec(message);
+      if(skip){skipped++;rows.push({kind:'warning',label:'Skipped',ref:skip[1],detail:skip[2]});continue;}
+      let label='Info',kind='info';
+      if(/^STOP:|^Blocked potential/.test(message)){label='Stopped';kind='error';}
+      else if(/^Prepared \d+ native/.test(message)){label='Validated';kind='success';}
+      else if(/^Send clicked/.test(message)){label='Send clicked';kind='success';}
+      else if(/^Draft text and native/.test(message)){label='Cleared';kind='success';}
+      else if(/^Auto-submit held/.test(message)){label='Review required';kind='warning';}
+      else if(/^Auto-submit off/.test(message)){label='Draft ready';kind='success';}
+      else if(/^Editor transaction/.test(message)){label='Preflight';kind='success';}
+      else if(/^Newline strategy:/.test(message)){label='Editor schema';kind='diagnostic';}
+      rows.push({kind,label,detail:message});
+    }
+    return {rows,verified,skipped};
+  }
+  const api={projectPath,projects,sameProject,frameMatches,activity};globalThis.StitchPanelModel=api;if(typeof module!=='undefined')module.exports=api;
+})();
+
+</script>
+<script>
+const $=id=>document.getElementById(id);
+const {parse}=StitchCore;
+const {projectPath,projects,sameProject,frameMatches,activity}=StitchPanelModel;
+const params=new URLSearchParams(location.search);
+const viewMode=params.get('mode')==='popup'?'popup':'sidepanel';
+let origin={tabId:Number(params.get('tabId')),path:params.get('project')?.replace(/\/$/,'')};
+const hasCoordinator=typeof chrome!=='undefined'&&typeof chrome.runtime?.sendMessage==='function';
+const DRAFT_KEY='stitch_ui_draft_v1';
+const KNOWN_PROJECTS_KEY='stitch_known_projects_v1';
+const UI_ORIGIN_KEY='stitch_ui_origin_v1';
+const POLICY_OPTIONS=[
+  {value:'keep-literal',title:'Keep as text · review before sending',sub:'Restores missing @NNNN tokens and pauses for manual check'},
+  {value:'send-literal',title:'Keep as text · allow auto-submit',sub:'Restores missing @NNNN tokens and still allows Send'},
+  {value:'strict',title:'Stop preparation · strict matching',sub:'Aborts immediately if any @NNNN reference is missing'}
+];
+
+let selected=null, available=[], knownProjects=new Map(), target=null, activeJobId=null, busy=false, timer=null, refreshTimer=null, refreshEpoch=0, initial=true, rawEvents=[], total=0, runLabel='', pollSequence=0, failedTarget=null, activating=false, hasRun=false, lastStateTone='idle', lastStateText='', saveDraftTimer=null, lastNormalWindowId=null;
+
+const projectIdOf=p=>p?.projectId||(p?.path?p.path.split('/').at(-1):'');
+const key=p=>p?.closed?`closed:${p.path}`:`${p.tabId}:${p.path}`;
+const isGenericTitle=t=>!t||/^(?:Stitch(?:\s*[-–—|]\s*Projects)?|Projects|Untitled(?:\s+project)?)$/i.test(String(t).trim());
+function cleanTabTitle(title){
+  const stripped=String(title||'').replace(/\s*[-–—|]\s*(?:Google\s+)?Stitch$/i,'').trim();
+  return isGenericTitle(stripped)?null:stripped;
+}
+function label(p){
+  if(!p)return '';
+  const pid=projectIdOf(p);
+  const cached=knownProjects.get(pid)?.name;
+  return p.name||cached||cleanTabTitle(p.title)||(p.closed?'Saved Stitch project':'Stitch project');
+}
+const destination=(tabId,f)=>({tabId,options:f.documentId?{documentId:f.documentId}:{frameId:f.frameId}});
+function send(t,action,data={}){return chrome.tabs.sendMessage(t.tabId,{stitch:action,...data},t.options);}
+function callCoordinator(action,data={}){return chrome.runtime.sendMessage({coordinator:action,...data});}
+
+function badgeLabelForTone(tone,text=''){
+  if(tone==='busy')return 'Running';
+  if(tone==='error')return 'Stopped';
+  if(tone==='warning')return 'Needs Review';
+  if(tone==='success'){
+    if(/^Send dispatched/i.test(text))return 'Sent';
+    if(/cleared/i.test(text))return 'Cleared';
+    return 'Prepared';
+  }
+  return 'Idle';
+}
+
+function setActivityTone(tone,message,hint=''){
+  lastStateTone=tone;
+  lastStateText=message;
+  const st=$('state'), card=$('stateCard'), badge=$('activityBadge'), hintEl=$('stateHint');
+  if(st){st.textContent=message;st.dataset.tone=tone;}
+  if(card)card.dataset.tone=tone;
+  if(badge){badge.dataset.tone=tone;badge.textContent=badgeLabelForTone(tone,message);}
+  if(hintEl)hintEl.textContent=hint;
+}
+
+function status(message,tone='info'){
+  hasRun=true;
+  setActivityTone(tone,message,'');
+  scheduleSaveDraft();
+}
+
+function updateIdleActivity(){
+  if(hasRun||busy)return;
+  const promptText=$('prompt').value.trim();
+  const hasAny=available.length>0||closedProjectsList().length>0;
+  if(!hasAny){
+    setActivityTone('idle','No Stitch project tabs detected','Open a Google Stitch project in Chrome, then click Refresh above.');
+    return;
+  }
+  if(!selected){
+    setActivityTone('idle','Choose a target project above','Select an open Chrome tab or open a saved project to begin.');
+    return;
+  }
+  if(selected.closed){
+    setActivityTone('idle',`${label(selected)} is closed in Chrome`,'Click Open above to launch this project in a Chrome tab.');
+    return;
+  }
+  if(!promptText){
+    setActivityTone('idle',`Ready for ${label(selected)}`,'Paste or type a prompt above (use @0001 for native screen chips), then click Prepare prompt.');
+    return;
+  }
+  let mentionCount=0;
+  try{mentionCount=parse(promptText).filter(t=>t.kind==='mention').length;}catch{mentionCount=0;}
+  const nextAction=$('autoSubmit').checked?'Prepare & send':'Prepare prompt';
+  setActivityTone(
+    'idle',
+    `Ready to run on ${label(selected)}`,
+    mentionCount>0
+      ?`Click ${nextAction} to insert and verify ${mentionCount} native screen ${mentionCount===1?'chip':'chips'}.`
+      :`Click ${nextAction} to load this prompt into the Stitch composer.`
+  );
+}
+
+function closedProjectsList(){
+  const openIds=new Set(available.map(projectIdOf));
+  return [...knownProjects.values()]
+    .filter(k=>k?.projectId&&!openIds.has(k.projectId))
+    .sort((a,b)=>(b.lastWorkedAt||b.updatedAt||0)-(a.lastWorkedAt||a.updatedAt||0))
+    .map(k=>({
+      closed:true,
+      tabId:null,
+      windowId:null,
+      projectId:k.projectId,
+      path:k.path||`/projects/${k.projectId}`,
+      name:k.name||null,
+      title:'',
+      active:false
+    }));
+}
+
+function allSelectableProjects(){
+  return [...available,...closedProjectsList()];
+}
+
+function preview(){
+  try{
+    const refs=parse($('prompt').value).filter(t=>t.kind==='mention');
+    const unique=[...new Set(refs.map(t=>t.raw))];
+    $('refs').textContent=`${refs.length} mentions · ${unique.length} unique references`;
+    $('referenceDetails').hidden=!unique.length;
+    const chips=$('referenceChips');
+    chips.replaceChildren();
+    for(const raw of unique){const chip=document.createElement('span');chip.textContent=raw;chips.append(chip);}
+    $('prepare').disabled=!selected||!!selected.closed||busy||activating||!$('prompt').value.trim();
+  }catch(e){
+    $('refs').textContent=e.message;
+    $('prepare').disabled=true;
+  }
+  updateIdleActivity();
+}
+
+function updateActionButton(){
+  const btn=$('activateTab'), lbl=$('activateTabLabel');
+  if(!btn)return;
+  const isClosed=Boolean(selected?.closed);
+  btn.classList?.toggle?.('is-open-action',isClosed);
+  if(lbl)lbl.textContent=isClosed?'Open':'Activate tab';
+  btn.title=isClosed?'Open this saved project in a new Chrome tab':'Bring selected Stitch tab to front';
+  btn.setAttribute?.('aria-label',btn.title);
+}
+
+function controls(){
+  const locked=busy||activating;
+  const isClosed=Boolean(selected?.closed);
+  $('project').disabled=locked;
+  if($('projectTrigger'))$('projectTrigger').disabled=locked;
+  $('refresh').disabled=locked;
+  $('activateTab').disabled=!selected||activating;
+  updateActionButton();
+  $('clearStitch').disabled=!selected||isClosed||locked;
+  $('clearPrompt').disabled=locked||!$('prompt').value;
+  $('autoSubmit').disabled=locked;
+  $('missingPolicy').disabled=locked;
+  if($('policyTrigger'))$('policyTrigger').disabled=locked;
+  $('prompt').disabled=locked;
+  $('recovery').hidden=!failedTarget||!selected||selected.closed||!sameProject(failedTarget,selected)||locked;
+  $('retry').disabled=locked||!$('prompt').value.trim();
+  preview();
+}
+
+function updateTarget(){
+  if(selected){
+    const pid=projectIdOf(selected);
+    if(selected.closed){
+      $('target').textContent=`${pid} · Closed in Chrome — click Open to launch`;
+    }else{
+      $('target').textContent=`${pid}${selected.active?' · Active tab':' · Open tab'}${busy?' · Locked':''}`;
+    }
+  }else if(allSelectableProjects().length){
+    $('target').textContent='Select an open or saved Stitch project to target.';
+  }else{
+    $('target').textContent='No Stitch projects found. Open one in Chrome and click Refresh.';
+  }
+  controls();
+}
+
+function closeAllMenus(){
+  for(const [trigId,menuId] of [['projectTrigger','projectMenu'],['policyTrigger','policyMenu']]){
+    const trig=$(trigId), menu=$(menuId);
+    if(trig)trig.setAttribute?.('aria-expanded','false');
+    if(menu)menu.hidden=true;
+  }
+}
+
+function renderProjectMenu(){
+  const trigLabel=$('projectTriggerLabel');
+  const menu=$('projectMenu');
+  const closed=closedProjectsList();
+  const hasAny=available.length>0||closed.length>0;
+
+  if(trigLabel){
+    if(selected){
+      const pid=projectIdOf(selected);
+      trigLabel.textContent=`${label(selected)} · ${pid}`;
+      trigLabel.classList?.remove?.('placeholder');
+    }else{
+      trigLabel.textContent=hasAny?'Select a Stitch project…':'No Stitch projects found';
+      trigLabel.classList?.add?.('placeholder');
+    }
+  }
+  if(!menu)return;
+  menu.replaceChildren();
+
+  if(!hasAny){
+    const empty=document.createElement('div');
+    empty.className='select-empty';
+    empty.textContent='No open or saved Stitch projects yet. Open a Stitch project in Chrome and refresh.';
+    menu.append(empty);
+    return;
+  }
+
+  const appendGroup=(title,items)=>{
+    if(!items.length)return;
+    const hdr=document.createElement('div');
+    hdr.className='select-group-label';
+    hdr.textContent=title;
+    menu.append(hdr);
+    for(const p of items){
+      const val=key(p);
+      const pid=projectIdOf(p);
+      const opt=document.createElement('button');
+      opt.type='button';
+      opt.className='select-option';
+      opt.setAttribute?.('role','option');
+      opt.setAttribute?.('aria-selected',selected&&key(selected)===val?'true':'false');
+      opt.dataset.value=val;
+
+      const top=document.createElement('div');
+      top.className='select-option-top';
+      const titleSpan=document.createElement('span');
+      titleSpan.className='select-option-title';
+      titleSpan.textContent=label(p);
+      top.append(titleSpan);
+
+      if(p.closed){
+        const b=document.createElement('span');
+        b.className='opt-badge closed';
+        b.textContent='Closed';
+        top.append(b);
+      }else if(p.active){
+        const b=document.createElement('span');
+        b.className='opt-badge active';
+        b.textContent='Active';
+        top.append(b);
+      }
+
+      const sub=document.createElement('span');
+      sub.className='select-option-sub';
+      sub.textContent=pid;
+      opt.append(top,sub);
+
+      opt.addEventListener('click',()=>{
+        if(busy||activating)return;
+        selected=allSelectableProjects().find(x=>key(x)===val)||null;
+        $('project').value=selected?key(selected):'';
+        closeAllMenus();
+        renderProjectMenu();
+        updateTarget();
+        scheduleSaveDraft();
+      });
+      menu.append(opt);
+    }
+  };
+
+  appendGroup('Open in Chrome',available);
+  if(available.length&&closed.length){
+    const div=document.createElement('div');
+    div.className='select-divider';
+    menu.append(div);
+  }
+  appendGroup('Closed (saved)',closed);
+}
+
+function renderProjects(){
+  const select=$('project');
+  const closed=closedProjectsList();
+  select.replaceChildren();
+  const placeholder=document.createElement('option');
+  placeholder.value='';
+  placeholder.textContent=(available.length||closed.length)?'Select a Stitch project…':'No Stitch projects found';
+  select.append(placeholder);
+
+  if(available.length){
+    const openGroup=document.createElement('optgroup');
+    openGroup.label='Open in Chrome';
+    for(const p of available){
+      const o=document.createElement('option');
+      o.value=key(p);
+      o.textContent=`${label(p)} · ${projectIdOf(p)}${p.active?' · Active':''}`;
+      openGroup.append(o);
+    }
+    select.append(openGroup);
+  }
+  if(closed.length){
+    const closedGroup=document.createElement('optgroup');
+    closedGroup.label='Closed (saved)';
+    for(const p of closed){
+      const o=document.createElement('option');
+      o.value=key(p);
+      o.textContent=`${label(p)} · ${projectIdOf(p)} · Closed`;
+      closedGroup.append(o);
+    }
+    select.append(closedGroup);
+  }
+  select.value=selected?key(selected):'';
+  renderProjectMenu();
+  updateTarget();
+}
+
+function renderPolicyMenu(){
+  const current=$('missingPolicy').value||'keep-literal';
+  const found=POLICY_OPTIONS.find(o=>o.value===current)||POLICY_OPTIONS[0];
+  if($('policyTriggerLabel'))$('policyTriggerLabel').textContent=found.title;
+  const menu=$('policyMenu');
+  if(!menu)return;
+  menu.replaceChildren();
+  for(const item of POLICY_OPTIONS){
+    const opt=document.createElement('button');
+    opt.type='button';
+    opt.className='select-option';
+    opt.setAttribute?.('role','option');
+    opt.setAttribute?.('aria-selected',item.value===current?'true':'false');
+    opt.dataset.value=item.value;
+    const t=document.createElement('span');
+    t.className='select-option-title';
+    t.textContent=item.title;
+    const s=document.createElement('span');
+    s.className='meta';
+    s.textContent=item.sub;
+    opt.append(t,s);
+    opt.addEventListener('click',()=>{
+      if(busy||activating)return;
+      $('missingPolicy').value=item.value;
+      closeAllMenus();
+      renderPolicyMenu();
+      scheduleSaveDraft();
+    });
+    menu.append(opt);
+  }
+}
+
+function wireCustomDropdown(trigId,menuId){
+  const trig=$(trigId), menu=$(menuId);
+  if(!trig||!menu)return;
+  trig.addEventListener('click',e=>{
+    e?.stopPropagation?.();
+    if(trig.disabled)return;
+    const willOpen=menu.hidden;
+    closeAllMenus();
+    menu.hidden=!willOpen;
+    trig.setAttribute?.('aria-expanded',willOpen?'true':'false');
+  });
+  trig.addEventListener('keydown',e=>{
+    if(e?.key==='Escape'){closeAllMenus();return;}
+    if(e?.key==='ArrowDown'||e?.key==='Enter'||e?.key===' '){
+      if(menu.hidden){
+        e.preventDefault?.();
+        closeAllMenus();
+        menu.hidden=false;
+        trig.setAttribute?.('aria-expanded','true');
+        menu.querySelector?.('.select-option')?.focus?.();
+      }
+    }
+  });
+  menu.addEventListener('keydown',e=>{
+    const opts=[...(menu.querySelectorAll?.('.select-option')||[])];
+    const idx=opts.indexOf(document.activeElement);
+    if(e?.key==='Escape'){closeAllMenus();trig.focus?.();return;}
+    if(e?.key==='ArrowDown'){e.preventDefault?.();opts[(idx+1)%Math.max(opts.length,1)]?.focus?.();}
+    if(e?.key==='ArrowUp'){e.preventDefault?.();opts[(idx-1+opts.length)%Math.max(opts.length,1)]?.focus?.();}
+  });
+}
+
+async function loadKnownProjects(){
+  if(hasCoordinator){
+    try{
+      const res=await callCoordinator('getKnownProjects');
+      const liveIds=new Set((res?.knownProjects||[]).map(k=>k?.projectId));
+      for(const id of [...knownProjects.keys()])if(!liveIds.has(id))knownProjects.delete(id);
+      for(const k of res?.knownProjects||[]){
+        if(!k?.projectId)continue;
+        const prev=knownProjects.get(k.projectId);
+        knownProjects.set(k.projectId,{
+          projectId:k.projectId,
+          path:k.path||`/projects/${k.projectId}`,
+          name:k.name||prev?.name||null,
+          updatedAt:Math.max(k.updatedAt||0,prev?.updatedAt||0),
+          lastWorkedAt:Math.max(k.lastWorkedAt||0,prev?.lastWorkedAt||0)
+        });
+      }
+      return;
+    }catch{}
+  }
+  try{
+    const saved=(await chrome.storage?.local?.get?.(KNOWN_PROJECTS_KEY))?.[KNOWN_PROJECTS_KEY];
+    if(saved&&typeof saved==='object'){
+      for(const k of Object.values(saved)){
+        if(k?.projectId)knownProjects.set(k.projectId,k);
+      }
+    }
+  }catch{}
+}
+
+async function persistKnownProjects(entries){
+  const toSave=[];
+  const ts=Date.now();
+  for(const p of entries||[]){
+    const pid=projectIdOf(p);
+    if(!pid)continue;
+    const incomingName=(p.name&&!isGenericTitle(p.name))?p.name.trim():cleanTabTitle(p.title);
+    const prev=knownProjects.get(pid);
+    const nextName=incomingName||prev?.name||null;
+    const worked=Math.max(prev?.lastWorkedAt||0,p.lastAccessed||0,p.active?ts:0);
+    const record={projectId:pid,path:`/projects/${pid}`,name:nextName,updatedAt:prev?.name===nextName&&prev?.updatedAt?prev.updatedAt:ts,lastWorkedAt:worked};
+    if(!prev||prev.name!==nextName||(prev.lastWorkedAt||0)!==worked){
+      knownProjects.set(pid,record);
+      toSave.push(record);
+    }else if(!prev.updatedAt){
+      knownProjects.set(pid,record);
+    }
+  }
+  if(!toSave.length)return;
+  if(hasCoordinator){
+    callCoordinator('rememberProjects',{entries:toSave}).catch(()=>{});
+  }else if(chrome.storage?.local?.set){
+    const obj=Object.fromEntries(knownProjects.entries());
+    chrome.storage.local.set({[KNOWN_PROJECTS_KEY]:obj}).catch(()=>{});
+  }
+}
+
+async function ensureInjectedTab(tabId){
+  if(!chrome.scripting?.executeScript||!Number.isInteger(tabId))return false;
+  try{
+    await chrome.scripting.executeScript({target:{tabId,allFrames:true},world:'MAIN',files:['editor-bridge.js']});
+    await chrome.scripting.executeScript({target:{tabId,allFrames:true},files:['core.js','observer.js','content.js']});
+    return true;
+  }catch{return false;}
+}
+async function framesFor(p){const frames=await chrome.webNavigation.getAllFrames({tabId:p.tabId});return (frames||[]).filter(f=>frameMatches(f.url,p.path)&&(!f.documentLifecycle||f.documentLifecycle==='active'));}
+async function getName(p){
+  const readOnce=async()=>{
+    const frames=await framesFor(p);
+    let responded=false;
+    const names=await Promise.all(frames.map(async f=>{
+      try{const r=await send(destination(p.tabId,f),'projectInfo');responded=true;return r?.name||null;}catch(e){return null;}
+    }));
+    const unique=[...new Set(names.filter(n=>n&&!isGenericTitle(n)))];
+    return {responded,name:unique.length===1?unique[0]:null};
+  };
+  try{
+    const first=await readOnce();
+    if(first.name)return first.name;
+    if(await ensureInjectedTab(p.tabId)){
+      const second=await readOnce();
+      return second.name;
+    }
+    return null;
+  }catch{return null;}
+}
+
+async function refreshProjects({animate=false}={}){
+  if(busy||activating)return;
+  const epoch=++refreshEpoch;
+  const spinStart=Date.now();
+  const refreshBtn=$('refresh');
+  if(animate&&refreshBtn?.classList)refreshBtn.classList.add('spinning');
+  try{
+    await loadKnownProjects();
+    const tabs=await chrome.tabs.query({url:'https://stitch.google.com/projects/*'});
+    if(epoch!==refreshEpoch||busy||activating)return;
+    const previous=selected;
+    const prevPid=previous?projectIdOf(previous):null;
+    available=projects(tabs).map(p=>{
+      const pid=projectIdOf(p);
+      const prevOpen=available.find(old=>sameProject(old,p));
+      const cachedName=knownProjects.get(pid)?.name||null;
+      return {...p,projectId:pid,closed:false,name:prevOpen?.name||cleanTabTitle(p.title)||cachedName||null};
+    }).sort((a,b)=>(b.active-a.active)||((b.lastAccessed||0)-(a.lastAccessed||0)));
+
+    const pickTarget=()=>{
+      const all=allSelectableProjects();
+      if(previous){
+        if(!previous.closed){
+          const exact=available.find(p=>sameProject(p,previous));
+          if(exact)return exact;
+          const byId=all.find(p=>projectIdOf(p)===prevPid);
+          if(byId)return byId;
+        }else{
+          // If a closed project was just opened, switch smoothly to its open tab!
+          const openedNow=available.find(p=>projectIdOf(p)===prevPid);
+          if(openedNow)return openedNow;
+          const stillClosed=all.find(p=>p.closed&&projectIdOf(p)===prevPid);
+          if(stillClosed)return stillClosed;
+        }
+      }
+      if(initial&&origin?.path){
+        const orig=available.find(p=>sameProject(p,origin))||available.find(p=>p.path===origin.path);
+        if(orig)return orig;
+      }
+      return available.find(p=>p.active)||available[0]||null;
+    };
+
+    selected=pickTarget();
+    initial=false;
+    renderProjects();
+
+    const entries=await Promise.all(available.map(async p=>{
+      const liveName=await getName(p);
+      return {...p,name:liveName||p.name||knownProjects.get(projectIdOf(p))?.name||null};
+    }));
+    if(epoch!==refreshEpoch||busy||activating)return;
+    available=entries;
+    await persistKnownProjects(entries);
+    selected=allSelectableProjects().find(p=>selected&&key(p)===key(selected))||pickTarget();
+    renderProjects();
+  }catch(e){
+    if(epoch!==refreshEpoch||busy||activating)return;
+    available=[];selected=null;renderProjects();
+    $('target').textContent='Could not enumerate project tabs: '+e.message;
+  }finally{
+    if(animate&&refreshBtn?.classList){
+      const elapsed=Date.now()-spinStart;
+      const wait=Math.max(0,450-elapsed);
+      setTimeout(()=>refreshBtn.classList.remove('spinning'),wait);
+    }
+  }
+}
+
+function scheduleRefresh(){clearTimeout(refreshTimer);if(!busy&&!activating)refreshTimer=setTimeout(()=>refreshProjects({animate:false}),250);}
+
+function snapshotDraft(){
+  return {
+    prompt:$('prompt').value||'',
+    selectedKey:selected?key(selected):'',
+    selectedProjectId:selected?projectIdOf(selected):'',
+    autoSubmit:!!$('autoSubmit').checked,
+    missingPolicy:$('missingPolicy').value||'keep-literal',
+    hasRun,
+    runLabel,
+    stateText:lastStateText,
+    stateTone:lastStateTone,
+    rawEvents,
+    total,
+    updatedAt:Date.now()
+  };
+}
+
+async function saveDraftNow(){
+  if(!chrome.storage?.local?.set)return;
+  try{await chrome.storage.local.set({[DRAFT_KEY]:snapshotDraft()});}catch{}
+}
+function scheduleSaveDraft(){
+  clearTimeout(saveDraftTimer);
+  saveDraftTimer=setTimeout(()=>{saveDraftNow();},180);
+}
+
+async function hydrateDraft(){
+  if(!chrome.storage?.local?.get)return;
+  try{
+    const data=await chrome.storage.local.get([DRAFT_KEY,UI_ORIGIN_KEY]);
+    const savedOrigin=data?.[UI_ORIGIN_KEY];
+    if(!origin?.path&&savedOrigin?.path&&(Date.now()-(savedOrigin.ts||0)<15000)){
+      origin={tabId:Number(savedOrigin.tabId),path:String(savedOrigin.path).replace(/\/$/,'')};
+    }
+    const d=data?.[DRAFT_KEY];
+    if(!d||typeof d!=='object')return;
+    if(typeof d.prompt==='string'&&!$('prompt').value)$('prompt').value=d.prompt;
+    if(typeof d.autoSubmit==='boolean'){
+      $('autoSubmit').checked=d.autoSubmit;
+      $('prepare').textContent=d.autoSubmit?'Prepare & send':'Prepare prompt';
+    }
+    if(typeof d.missingPolicy==='string'&&POLICY_OPTIONS.some(o=>o.value===d.missingPolicy)){
+      $('missingPolicy').value=d.missingPolicy;
+    }
+    if(d.selectedProjectId&&!origin?.path){
+      origin={tabId:NaN,path:`/projects/${d.selectedProjectId}`};
+    }
+    if(d.hasRun&&d.stateText){
+      hasRun=true;
+      total=Number(d.total||0);
+      runLabel=d.runLabel||'';
+      if($('runTarget')){$('runTarget').textContent=runLabel;$('runTarget').hidden=!runLabel;}
+      showEvents(Array.isArray(d.rawEvents)?d.rawEvents:[]);
+      setActivityTone(d.stateTone||'info',d.stateText,'');
+    }
+  }catch{}
+}
+
+function updateViewModeButton(){
+  const btn=$('toggleViewMode'), icon=$('toggleViewIcon');
+  if(!btn)return;
+  const isSide=viewMode==='sidepanel';
+  btn.title=isSide?'Pop out to floating window':'Dock to Chrome side panel';
+  btn.setAttribute?.('aria-label',btn.title);
+  if(icon){
+    icon.innerHTML=isSide
+      ?'<rect x="3" y="6" width="14" height="14" rx="2"/><path d="M11 3h10v10M21 3 11 13"/>'
+      :'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16M11 9l-3 3 3 3"/>';
+  }
+}
+
+async function trackLastNormalWindow(){
+  if(!chrome.windows?.getAll)return;
+  try{
+    const wins=await chrome.windows.getAll({windowTypes:['normal']});
+    const focused=wins.find(w=>w.focused)||wins[0];
+    if(focused&&Number.isInteger(focused.id))lastNormalWindowId=focused.id;
+  }catch{}
+}
+
+$('toggleViewMode')?.addEventListener?.('click',async()=>{
+  await saveDraftNow();
+  if(viewMode==='sidepanel'){
+    const originPayload=selected&&!selected.closed?{tabId:selected.tabId,project:selected.path}:null;
+    if(hasCoordinator){
+      await callCoordinator('openPopupWindow',{origin:originPayload});
+    }else if(chrome.windows?.create){
+      await chrome.windows.create({url:chrome.runtime.getURL('panel.html?mode=popup'),type:'popup',width:460,height:760,focused:true});
+    }
+    try{window.close();}catch{}
+    return;
+  }
+  // Popup -> Side Panel: invoke chrome.sidePanel.open synchronously inside user click!
+  const targetWinId=selected?.windowId||lastNormalWindowId;
+  if(chrome.sidePanel?.open&&Number.isInteger(targetWinId)){
+    try{
+      chrome.storage?.local?.set?.({stitch_ui_prefs_v1:{uiMode:'sidepanel'}});
+      await chrome.sidePanel.open({windowId:targetWinId});
+      try{window.close();}catch{}
+      return;
+    }catch(e){
+      status('Could not dock to side panel: '+(e?.message||e),'error');
+      return;
+    }
+  }
+  status('Open a normal Chrome browser window first to dock to the side panel.','warning');
+});
+
+$('project').addEventListener('change',()=>{
+  if(busy||activating)return;
+  selected=allSelectableProjects().find(p=>key(p)===$('project').value)||null;
+  renderProjectMenu();
+  updateTarget();
+  scheduleSaveDraft();
+});
+$('missingPolicy').addEventListener('change',()=>{renderPolicyMenu();scheduleSaveDraft();});
+$('refresh').addEventListener('click',()=>refreshProjects({animate:true}));
+wireCustomDropdown('projectTrigger','projectMenu');
+wireCustomDropdown('policyTrigger','policyMenu');
+document.addEventListener?.('click',e=>{
+  const t=e?.target;
+  if(!t?.closest?.('.custom-select'))closeAllMenus();
+});
+
+chrome.tabs.onCreated.addListener(scheduleRefresh);
+chrome.tabs.onRemoved.addListener(scheduleRefresh);
+chrome.tabs.onUpdated.addListener((id,c)=>{if(c.url||c.title||c.status==='complete')scheduleRefresh();});
+chrome.tabs.onAttached.addListener(scheduleRefresh);
+chrome.tabs.onActivated?.addListener(scheduleRefresh);
+
+function showEvents(events){
+  rawEvents=events||[];
+  $('log').textContent=rawEvents.join('\n');
+  $('diagnostics').hidden=!rawEvents.length;
+  $('copyLog').disabled=!rawEvents.length;
+  $('copyLog').hidden=!rawEvents.length;
+  const result=activity(rawEvents);
+  $('activity').replaceChildren();
+  for(const row of result.rows.filter(r=>r.kind!=='diagnostic')){
+    const li=document.createElement('li'), tag=document.createElement('span'), detail=document.createElement('div');
+    tag.className='event-label';tag.dataset.kind=row.kind;tag.dataset.label=row.label;tag.textContent=row.label;
+    detail.className='event-detail';
+    if(row.ref){const ref=document.createElement('span');ref.className='event-ref';ref.textContent=row.ref;detail.append(ref);}
+    const text=document.createElement('span');text.textContent=row.detail;detail.append(text);
+    if(row.node){const node=document.createElement('span');node.className='event-node';node.textContent=row.node;detail.append(node);}
+    li.append(tag,detail);
+    $('activity').append(li);
+  }
+  $('progress').hidden=total===0;
+  $('progressBar').max=Math.max(total,1);
+  $('progressBar').value=result.verified+result.skipped;
+  $('progressText').textContent=`${result.verified+result.skipped}/${total} processed · ${result.verified} verified${result.skipped?' · '+result.skipped+' skipped':''}`;
+  $('progressPercent').textContent=total?`${Math.floor((result.verified+result.skipped)/total*100)}% processed`:'';
+}
+
+$('copyLog').addEventListener('click',async()=>{
+  try{
+    await navigator.clipboard.writeText(`${runLabel}\n${$('state').textContent}\n${rawEvents.join('\n')}`);
+    $('copyLog').textContent='Copied';
+    setTimeout(()=>$('copyLog').textContent='Copy log',1200);
+  }catch{$('diagnostics').open=true;}
+});
+$('prompt').addEventListener('input',()=>{controls();scheduleSaveDraft();});
+$('clearPrompt').addEventListener('click',()=>{if(busy||activating)return;$('prompt').value='';controls();scheduleSaveDraft();});
+$('autoSubmit').checked=false;
+$('autoSubmit').addEventListener('change',()=>{
+  $('prepare').textContent=$('autoSubmit').checked?'Prepare & send':'Prepare prompt';
+  updateIdleActivity();
+  scheduleSaveDraft();
+});
+
+async function assertTab(p){
+  const tab=await chrome.tabs.get(p.tabId);
+  if(projectPath(tab.url)!==p.path)throw Error('Selected tab changed projects. Refresh and select the intended project.');
+  return tab;
+}
+
+$('activateTab').addEventListener('click',async()=>{
+  if(!selected||activating)return;
+  const p={...selected};
+  activating=true;refreshEpoch++;controls();
+  try{
+    if(p.closed){
+      const pid=projectIdOf(p);
+      status(`Opening ${label(p)} in Chrome…`,'busy');
+      if(hasCoordinator){
+        const res=await callCoordinator('openProject',{projectId:pid});
+        if(!res?.ok)throw Error(res?.error?.message||'Could not open project.');
+      }else{
+        await chrome.tabs.create({url:`https://stitch.google.com/projects/${pid}`,active:true});
+      }
+      status(`Opened ${label(p)} in Chrome.`,'success');
+    }else{
+      const tab=await assertTab(p);
+      await chrome.tabs.update(p.tabId,{active:true});
+      const current=await assertTab(p);
+      await chrome.windows.update(current.windowId,{focused:true});
+      await assertTab(p);
+    }
+  }catch(e){
+    status((p.closed?'Could not open project: ':'Could not activate tab: ')+e.message,'error');
+  }finally{
+    activating=false;controls();
+    if(!busy)refreshProjects({animate:false});
+  }
+});
+
+async function findTarget(p){
+  const tab=await assertTab(p);
+  const frames=await framesFor(p);
+  const found=[];
+  for(const f of frames){
+    try{
+      const d=destination(tab.id,f);
+      const probe=await send(d,'probe');
+      if(probe.count)found.push({...d,count:probe.count,active:probe.active});
+    }catch{}
+  }
+  if(found.length!==1||found[0].count!==1)throw Error('Could not identify exactly one editor in the selected project. Reload Stitch after updating, then open its prompt composer.');
+  if(found[0].active)throw Error('An operation is already running in this project.');
+  return {...found[0],windowId:tab.windowId};
+}
+
+function start(p,count){
+  failedTarget=null;busy=true;hasRun=true;refreshEpoch++;total=count;
+  runLabel=`${label(p)} · ${projectIdOf(p)}`;
+  $('runTarget').textContent=runLabel;
+  $('runTarget').hidden=false;
+  updateTarget();showEvents([]);
+  status('Locating Stitch editor…','busy');
+}
+function finish(){clearInterval(timer);pollSequence++;busy=false;target=null;activeJobId=null;$('cancel').disabled=true;updateTarget();refreshProjects({animate:false});scheduleSaveDraft();}
+
+async function prepareRun(p,{retry=false}={}){
+  const autoSubmit=!retry&&$('autoSubmit').checked, missingPolicy=$('missingPolicy').value||'keep-literal', prompt=$('prompt').value;
+  let count;
+  try{count=parse(prompt).filter(t=>t.kind==='mention').length;}catch(e){status(e.message,'error');return;}
+  start(p,count);
+  if(hasCoordinator){
+    try{
+      status(retry?'Clearing selected draft…':'Preparing prompt in background coordinator…','busy');
+      $('cancel').disabled=false;
+      const projectId=projectIdOf(p);
+      const res=await callCoordinator('prepare',{payload:{projectId,projectPath:p.path,tabId:p.tabId,prompt,autoSubmit,missingPolicy,clearFirst:retry,openIfMissing:false}});
+      const job=res?.job;
+      showEvents(job?.events||[]);
+      const skipped=job?.skipped?.length||0;
+      if(!res?.ok){failedTarget=p;status(`Stopped: ${res?.error?.message||'Preparation failed.'}`,'error');return;}
+      status(job?.promptSubmitted?`Send dispatched — ${job.chips.length} verified, ${skipped} skipped. No prompt was sent to Stitch.`:skipped?`Prepared — ${job.chips.length} verified · ${skipped} skipped; review before sending`:`Prepared — ${job.chips.length} verified · awaiting manual submission`,skipped?'warning':'success');
+    }catch(e){status('Stopped: '+e.message,'error');}finally{finish();}
+    return;
+  }
+  try{
+    target=await findTarget(p);status(retry?'Clearing selected draft…':'Preparing prompt…','busy');
+    await chrome.tabs.update(target.tabId,{active:true});await chrome.windows.update(target.windowId,{focused:true});await assertTab(p);
+    if(retry){const cleared=await send(target,'clear',{projectPath:p.path});showEvents(cleared.events);if(!cleared.ok)throw Error(cleared.error||'Clear failed');await assertTab(p);status('Preparing prompt…','busy');}
+    const dest=target, seq=++pollSequence;let inFlight=false,latestLength=0;
+    timer=setInterval(async()=>{if(inFlight)return;inFlight=true;try{const s=await send(dest,'status');if(busy&&seq===pollSequence&&s.active&&s.events.length>=latestLength){latestLength=s.events.length;showEvents(s.events);}}catch{}finally{inFlight=false;}},300);
+    const pending=send(dest,'prepare',{prompt,autoSubmit,missingPolicy,projectPath:p.path});$('cancel').disabled=false;const result=await pending;pollSequence++;showEvents(result.events);const skipped=result.skipped?.length||0;
+    if(!result.ok)failedTarget=p;
+    status(result.ok?(result.submissionRequested?`Send dispatched — ${result.chips.length} verified, ${skipped} skipped. Check Stitch for confirmation.`:skipped?`Prepared — ${result.chips.length} verified · ${skipped} skipped; review before sending`:`Prepared — ${result.chips.length} verified · awaiting manual submission`):`Stopped: ${result.error}`,result.ok?(skipped?'warning':'success'):'error');
+  }catch(e){status('Stopped: '+e.message,'error');}finally{finish();}
+}
+
+$('prepare').addEventListener('click',async()=>{if(busy||activating||!selected||selected.closed)return;await prepareRun({...selected});});
+$('retry').addEventListener('click',async()=>{if(busy||activating||!selected||selected.closed||!sameProject(selected,failedTarget)||!$('prompt').value.trim())return;const p={...selected};if(!confirm(`Clear the draft in ${label(p)} and prepare again? This retry will not send.`))return;$('autoSubmit').checked=false;$('prepare').textContent='Prepare prompt';await prepareRun(p,{retry:true});});
+$('cancel').addEventListener('click',async()=>{
+  if(hasCoordinator&&activeJobId){$('cancel').disabled=true;try{await callCoordinator('cancel',{jobId:activeJobId});status('Cancelling…','busy');}catch(e){status(e.message,'error');}return;}
+  if(target){const dest=target;$('cancel').disabled=true;try{await send(dest,'cancel');if(busy&&target===dest)status('Cancelling…','busy');}catch(e){if(busy&&target===dest)status(e.message,'error');}}
+});
+$('clearStitch').addEventListener('click',async()=>{
+  if(busy||activating||!selected||selected.closed)return;const p={...selected};
+  if(!confirm(`Clear draft text and references in ${label(p)}? The local prompt and attachments will remain.`))return;
+  start(p,0);
+  if(hasCoordinator){
+    try{const res=await callCoordinator('clear',{payload:{projectId:projectIdOf(p),projectPath:p.path,tabId:p.tabId}});showEvents(res?.events||[]);status(res?.ok?'Stitch input cleared.':'Stopped: '+(res?.error?.message||'Clear failed.'),res?.ok?'success':'error');}catch(e){status('Stopped: '+e.message,'error');}finally{finish();}
+    return;
+  }
+  try{target=await findTarget(p);await assertTab(p);const result=await send(target,'clear',{projectPath:p.path});showEvents(result.events);status(result.ok?'Stitch input cleared.':'Stopped: '+result.error,result.ok?'success':'error');}catch(e){status('Stopped: '+e.message,'error');}finally{finish();}
+});
+
+// Gateway status, pairing and kill-switch wiring.
+function renderGateway(gw){
+  if(!gw)return;
+  const badge=$('gatewayBadge'),meta=$('gatewayMeta'),toggle=$('remoteEnabled');
+  if(badge){badge.dataset.state=gw.status||'disabled';badge.textContent=gw.status==='connected'?'Gateway connected':gw.status==='connecting'?'Connecting…':gw.status==='error'?'Gateway error':gw.paired?'Gateway offline':'Local only';}
+  if(toggle)toggle.checked=!!gw.remoteEnabled;
+  if(meta){meta.textContent=gw.lastError?`Gateway: ${gw.lastError}`:gw.status==='connected'?`Connected (${gw.browserSessionId})`:gw.paired?'Paired; enable remote MCP or start the local gateway.':'Remote execution is off by default. Manual mode works completely standalone without a gateway.';}
+}
+
+if(hasCoordinator){
+  chrome.runtime.onMessage?.addListener?.(msg=>{
+    if(msg?.stitchGatewayStatus){renderGateway(msg.stitchGatewayStatus);if(msg.stitchGatewayStatus.status==='connected')scheduleRefresh();}
+    if(msg?.stitchOriginTarget?.path&&!busy&&!activating){
+      origin={tabId:Number(msg.stitchOriginTarget.tabId),path:String(msg.stitchOriginTarget.path).replace(/\/$/,'')};
+      const match=available.find(p=>sameProject(p,origin))||available.find(p=>p.path===origin.path);
+      if(match){selected=match;renderProjects();scheduleSaveDraft();}
+    }
+    if(msg?.stitchCoordinatorEvent){
+      const ev=msg.stitchCoordinatorEvent;
+      if(ev.type==='job_accepted')activeJobId=ev.jobId;
+      if(Array.isArray(ev.events))showEvents(ev.events);
+      if(ev.source==='remote'||(!busy&&ev.jobId)){
+        status(`Background job ${ev.jobId}: ${ev.state}`,ev.state==='failed'||ev.state==='submission_uncertain'?'error':ev.state==='prepared'||ev.state==='send_dispatched'?'success':'busy');
+      }
+    }
+  });
+  $('remoteEnabled')?.addEventListener?.('change',async()=>{
+    try{const res=await callCoordinator('gatewayConfigure',{payload:{remoteEnabled:$('remoteEnabled').checked}});renderGateway(res?.gateway);}catch(e){status(e.message,'error');}
+  });
+  $('oneClickPair')?.addEventListener?.('click',async()=>{
+    const gatewayHttpUrl=$('gatewayUrl')?.value?.trim()||'http://127.0.0.1:47831';
+    try{const res=await callCoordinator('gatewayOneClickPair',{payload:{gatewayHttpUrl,enableRemote:true}});if(!res?.ok)throw Error(res?.error?.message||'1-click pairing failed.');if(res.gateway)renderGateway(res.gateway);status('Opened local dashboard — click Approve pairing once to connect.','busy');}catch(e){status('1-click pairing failed: '+e.message,'error');}
+  });
+  $('pairGateway')?.addEventListener?.('click',async()=>{
+    const code=$('pairingCode')?.value?.trim();
+    const gatewayHttpUrl=$('gatewayUrl')?.value?.trim()||'http://127.0.0.1:47831';
+    if(!code){status('Enter the one-time pairing code from the CLI or dashboard.','warning');return;}
+    try{const res=await callCoordinator('gatewayPair',{payload:{gatewayHttpUrl,pairingCode:code,enableRemote:true}});if(!res?.ok)throw Error(res?.error?.message||'Pairing failed.');$('pairingCode').value='';renderGateway(res.gateway);status('Paired with local gateway.','success');}catch(e){status('Pairing failed: '+e.message,'error');}
+  });
+  $('unpairGateway')?.addEventListener?.('click',async()=>{
+    try{const res=await callCoordinator('gatewayUnpair');renderGateway(res?.gateway);status('Remote execution disabled and gateway unpaired.','info');}catch(e){status(e.message,'error');}
+  });
+  callCoordinator('getState').then(res=>{
+    if(res?.gateway)renderGateway(res.gateway);
+    const activeJob=(res?.state?.jobs||[]).findLast?.(j=>['accepted','preflight','preparing','verifying','send_intent_recorded'].includes(j.state));
+    if(activeJob){activeJobId=activeJob.jobId;showEvents(activeJob.events||[]);status(`Active ${activeJob.source} job ${activeJob.jobId}: ${activeJob.state}`,'busy');}
+  }).catch(()=>{});
+}
+
+updateViewModeButton();
+renderPolicyMenu();
+trackLastNormalWindow();
+controls();
+hydrateDraft().then(()=>{renderPolicyMenu();return refreshProjects({animate:false});});
+
+</script>
+<script>
+function disableDemoActions(selector) {
+  const disable = () => {
+    for (const control of document.querySelectorAll(selector)) {
+      if (!control.disabled) control.disabled = true;
+      control.title = 'Available in the installed product';
+    }
+  };
+  disable();
+  new MutationObserver(disable).observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['disabled']
+  });
+}
+</script>
+<script>
+disableDemoActions("#toggleViewMode, #clearStitch, #remoteEnabled, #oneClickPair, #pairGateway, #unpairGateway");
+</script>
+<script>
+document.querySelector("#referenceDetails").open = true;
+</script></body>
+</html>
