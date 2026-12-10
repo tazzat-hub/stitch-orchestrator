@@ -67,3 +67,7 @@ Depends on: M7 passing + manual pre-public gates tracked in [`docs/RELEASE-READI
 - [ ] Capture and PR 5 sanitized live extension screenshots for `README.md`.
 - [ ] Enable public-repo GitHub controls immediately upon visibility flip (Secret Scanning, Push Protection, Dependency Graph, Dependabot Alerts, Private Vulnerability Reporting, Fork PR outside-collaborator approval, CodeQL, Dependency Review).
 - [ ] Verify release packaging, npm package ownership/install checks, live client installs (`M6.3`), and external-PR security enforcement before tagging the first public alpha.
+
+## Post-alpha — Browser canvas inventory
+
+- [ ] **Read-only screen inventory over the paired Chrome extension.** Accept a project ID and optional tab ID, and inspect an already-open authorized Stitch tab. Return observed screen titles, four-digit reference labels, and browser-observed IDs where available. Distinguish loading, partial inventory, and a confirmed empty canvas. If a reference is absent from a partial inventory, callers must treat its existence as unknown before generating a screen. Keep official Stitch MCP `list_screens` as the preferred inventory source and use the browser view when official MCP access is unavailable.
