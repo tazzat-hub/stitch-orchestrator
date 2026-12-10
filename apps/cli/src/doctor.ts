@@ -7,6 +7,7 @@ import {
 } from '@stitch-orchestrator/protocol';
 import { GATEWAY_SERVICE_ID, resolveAppPaths, type AppPaths } from '@stitch-orchestrator/gateway';
 import { detectAllClients, type ClientDetection } from './client-config.js';
+import { CLI_VERSION, checkForUpdates, type UpdateCheckResult } from './update.js';
 
 export interface RuntimeStateFile {
   version?: string;
@@ -34,6 +35,7 @@ export interface DoctorReport {
   ok: boolean;
   offlineDiagnosis: boolean;
   runtime: {
+    cliVersion: string;
     nodeVersion: string;
     meetsNode24: boolean;
     platform: NodeJS.Platform;
@@ -44,6 +46,7 @@ export interface DoctorReport {
     version: string | null;
     protocolVersion: number | null;
     connectedBrowsers: number;
+    connectedExtensionVersion: string | null;
     error: ReturnType<typeof createStructuredError> | null;
   };
   locks: {
@@ -51,6 +54,7 @@ export interface DoctorReport {
     uncertainCount: number;
   };
   clients: ClientDetection[];
+  updates?: UpdateCheckResult;
   nextActions: string[];
 }
 
@@ -59,6 +63,9 @@ export async function runDoctor(opts: {
   homeDir?: string;
   gatewayUrl?: string;
   token?: string;
+  checkUpdates?: boolean;
+  registryUrl?: string;
+  releasesApiUrl?: string | null;
 } = {}): Promise<DoctorReport> {
   const paths = resolveAppPaths(opts.dataDir);
   const state = readRuntimeState(paths);
@@ -80,6 +87,7 @@ export async function runDoctor(opts: {
   let version: string | null = null;
   let protocolVersion: number | null = null;
   let connectedBrowsers = 0;
+  let connectedExtensionVersion: string | null = null;
   let gwError: ReturnType<typeof createStructuredError> | null = null;
   let activeCount = 0;
   let uncertainCount = 0;
@@ -123,9 +131,13 @@ export async function runDoctor(opts: {
         signal: AbortSignal.timeout(2500)
       });
       if (docRes.ok) {
-        const d = (await docRes.json()) as { locks?: { activeCount?: number; uncertainCount?: number } };
+        const d = (await docRes.json()) as {
+          locks?: { activeCount?: number; uncertainCount?: number };
+          browser?: { sessions?: Array<{ extensionVersion?: string }> };
+        };
         activeCount = d.locks?.activeCount ?? 0;
         uncertainCount = d.locks?.uncertainCount ?? 0;
+        connectedExtensionVersion = d.browser?.sessions?.[0]?.extensionVersion ?? null;
       }
     } catch {
       // Health already confirmed reachability.
@@ -142,11 +154,27 @@ export async function runDoctor(opts: {
     nextActions.push(`Gateway protocol version ${protocolVersion} does not match CLI protocol ${PROTOCOL_VERSION}.`);
   }
 
+  let updates: UpdateCheckResult | undefined;
+  if (opts.checkUpdates) {
+    updates = await checkForUpdates({
+      currentCliVersion: CLI_VERSION,
+      connectedExtensionVersion,
+      registryUrl: opts.registryUrl,
+      releasesApiUrl: opts.releasesApiUrl
+    });
+    if (updates.cli.updateAvailable && updates.cli.latest) {
+      nextActions.push(
+        `Update available: ${updates.cli.packageName} ${updates.cli.current} -> ${updates.cli.latest}. Run 'stitch-orchestrator update --apply' (or '${updates.cli.installCommand} && stitch-orchestrator restart').`
+      );
+    }
+  }
+
   const ok = meetsNode24 && reachable && connectedBrowsers > 0 && uncertainCount === 0;
   return {
     ok,
     offlineDiagnosis: !reachable,
     runtime: {
+      cliVersion: CLI_VERSION,
       nodeVersion: process.version,
       meetsNode24,
       platform: process.platform
@@ -157,10 +185,12 @@ export async function runDoctor(opts: {
       version,
       protocolVersion,
       connectedBrowsers,
+      connectedExtensionVersion,
       error: gwError
     },
     locks: { activeCount, uncertainCount },
     clients,
+    ...(updates ? { updates } : {}),
     nextActions
   };
 }

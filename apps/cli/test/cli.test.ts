@@ -6,11 +6,14 @@ import { afterEach, describe, it, expect } from 'vitest';
 import { createGateway } from '@stitch-orchestrator/gateway';
 import {
   applyHttpMcpRegistration,
+  checkForUpdates,
+  compareSemver,
   createPairingCode,
   detectAllClients,
   listJobs,
   runDoctor,
   runInit,
+  runUpdate,
   startGatewayDaemon,
   unpairAllBrowsers
 } from '../src/index.js';
@@ -194,5 +197,102 @@ describe('@stitch-orchestrator/cli (M4)', () => {
     expect(agyCfg.mcpServers['stitch-orchestrator'].headers.Authorization).toBe(`Bearer ${gw.agentToken}`);
     const codexCfg = readFileSync(join(home, '.codex', 'config.toml'), 'utf8');
     expect(codexCfg).toContain(`Bearer ${gw.agentToken}`);
+  });
+
+  it('compares semver accurately, surfaces update notices in doctor, and runs dry-run/apply update safely', async () => {
+    expect(compareSemver('0.1.0-alpha.1', '0.1.0-alpha.2')).toBe(-1);
+    expect(compareSemver('0.1.0-alpha.2', '0.1.0')).toBe(-1);
+    expect(compareSemver('0.1.0', '0.2.0')).toBe(-1);
+    expect(compareSemver('0.1.0-alpha.1', '0.1.0-alpha.1')).toBe(0);
+    expect(compareSemver('0.2.0', '0.1.9')).toBe(1);
+
+    // Local mock npm registry returning newer 0.1.0-alpha.2
+    let advertised = '0.1.0-alpha.2';
+    const mockReg = createServer((req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ name: '@stitch-orchestrator/cli', version: advertised }));
+    });
+    await new Promise<void>(resolve => mockReg.listen(0, '127.0.0.1', () => resolve()));
+    const addr = mockReg.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+    cleanups.push(() => new Promise<void>(resolve => mockReg.close(() => resolve())));
+    const registryUrl = `http://127.0.0.1:${port}/latest`;
+
+    // 1. Update available detected cleanly
+    const avail = await checkForUpdates({
+      currentCliVersion: '0.1.0-alpha.1',
+      registryUrl,
+      releasesApiUrl: null
+    });
+    expect(avail.checked).toBe(true);
+    expect(avail.cli.latest).toBe('0.1.0-alpha.2');
+    expect(avail.cli.updateAvailable).toBe(true);
+
+    // 2. Doctor surfaces update notice in report.updates & nextActions
+    const dir = mkdtempSync(join(tmpdir(), 'stitch-cli-upd-'));
+    cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
+    const doc = await runDoctor({
+      dataDir: dir,
+      homeDir: dir,
+      gatewayUrl: 'http://127.0.0.1:49998',
+      checkUpdates: true,
+      registryUrl,
+      releasesApiUrl: null
+    });
+    expect(doc.updates?.cli.updateAvailable).toBe(true);
+    expect(doc.nextActions.some(a => a.includes('stitch-orchestrator update --apply'))).toBe(true);
+
+    // 3. Dry-run update returns commands without installing
+    let installedSpec: string | null = null;
+    let restarted = false;
+    const dryUpd = await runUpdate({
+      currentCliVersion: '0.1.0-alpha.1',
+      registryUrl,
+      releasesApiUrl: null,
+      apply: false,
+      runNpmInstall: spec => { installedSpec = spec; return { status: 0 }; }
+    });
+    expect(dryUpd.ok).toBe(true);
+    expect(dryUpd.applied).toBe(false);
+    expect(installedSpec).toBeNull();
+    expect(dryUpd.commands).toContain('npm install -g @stitch-orchestrator/cli@latest');
+
+    // 4. Apply update installs latest and restarts running gateway
+    const appliedUpd = await runUpdate({
+      currentCliVersion: '0.1.0-alpha.1',
+      registryUrl,
+      releasesApiUrl: null,
+      apply: true,
+      gatewayWasRunning: true,
+      runNpmInstall: spec => { installedSpec = spec; return { status: 0 }; },
+      restartGateway: async () => { restarted = true; }
+    });
+    expect(appliedUpd.ok).toBe(true);
+    expect(appliedUpd.updated).toBe(true);
+    expect(appliedUpd.restartedGateway).toBe(true);
+    expect(installedSpec).toBe('@stitch-orchestrator/cli@latest');
+    expect(restarted).toBe(true);
+
+    // 5. Up-to-date version reports updateAvailable: false
+    advertised = '0.1.0-alpha.1';
+    const upToDate = await runUpdate({
+      currentCliVersion: '0.1.0-alpha.1',
+      registryUrl,
+      releasesApiUrl: null,
+      apply: false
+    });
+    expect(upToDate.ok).toBe(true);
+    expect(upToDate.check.cli.updateAvailable).toBe(false);
+
+    // 6. Offline/unreachable registry degrades gracefully without throwing
+    const offline = await checkForUpdates({
+      currentCliVersion: '0.1.0-alpha.1',
+      registryUrl: 'http://127.0.0.1:49997/latest',
+      releasesApiUrl: null,
+      timeoutMs: 300
+    });
+    expect(offline.checked).toBe(false);
+    expect(offline.cli.updateAvailable).toBe(false);
+    expect(offline.error).toBeTruthy();
   });
 });

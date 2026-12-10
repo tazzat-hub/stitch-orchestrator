@@ -12,6 +12,7 @@ import {
   unpairAllBrowsers
 } from './commands.js';
 import { runDoctor } from './doctor.js';
+import { runUpdate } from './update.js';
 
 function printHelp(): void {
   console.log(`Stitch Orchestrator CLI
@@ -20,7 +21,7 @@ Usage: stitch-orchestrator <command> [options]
 
 Commands:
   status        Show local gateway health, URL, and connected browser count
-  doctor        Read-only diagnostics (works even when the gateway is offline)
+  doctor        Read-only diagnostics + update notice (works offline)
   start         Start or reuse the shared local HTTP MCP gateway daemon
   stop          Stop the running local gateway daemon
   restart       Restart the local gateway daemon
@@ -29,13 +30,15 @@ Commands:
   jobs          List recent browser orchestration jobs
   locks         List active and uncertain cooperative project locks
   init          Detect clients and preview (or --apply) HTTP MCP registration
+  update        Check npm for a newer CLI/gateway version (pass --apply to install & restart)
   logs          Print recent local gateway log lines
 
 Options:
-  --json         Output machine-readable JSON
-  --apply        Apply configuration changes during init (creates backup first)
-  --use-env-var  Write \${STITCH_ORCHESTRATOR_TOKEN} reference instead of local bearer token
-  --client <c>   Limit init to claude-code, codex, or antigravity
+  --json             Output machine-readable JSON
+  --apply            Apply configuration or update changes
+  --use-env-var      Write \${STITCH_ORCHESTRATOR_TOKEN} reference instead of local bearer token
+  --no-update-check  Skip outbound npm update check during doctor/status
+  --client <c>       Limit init to claude-code, codex, or antigravity
 `);
 }
 
@@ -45,6 +48,7 @@ async function main(): Promise<void> {
   const asJson = args.includes('--json');
   const apply = args.includes('--apply');
   const useEnvVar = args.includes('--use-env-var');
+  const skipUpdateCheck = args.includes('--no-update-check');
   const clientIdx = args.indexOf('--client');
   const selectedClient = clientIdx !== -1 ? (args[clientIdx + 1] as SupportedClient | undefined) : undefined;
 
@@ -57,14 +61,20 @@ async function main(): Promise<void> {
 
     case 'status':
     case 'doctor': {
-      const report = await runDoctor();
+      const report = await runDoctor({ checkUpdates: !skipUpdateCheck });
       if (asJson) {
         console.log(JSON.stringify(report, null, 2));
       } else {
+        console.log(`CLI:      v${report.runtime.cliVersion}`);
         console.log(`Node.js:  ${report.runtime.nodeVersion} (${report.runtime.meetsNode24 ? 'OK' : 'UPGRADE REQUIRED'})`);
         console.log(`Gateway:  ${report.gateway.reachable ? `ONLINE v${report.gateway.version} at ${report.gateway.url}` : `OFFLINE (${report.gateway.url})`}`);
-        console.log(`Browsers: ${report.gateway.connectedBrowsers} connected`);
+        console.log(`Browsers: ${report.gateway.connectedBrowsers} connected${report.gateway.connectedExtensionVersion ? ` (extension v${report.gateway.connectedExtensionVersion})` : ''}`);
         console.log(`Locks:    ${report.locks.activeCount} active (${report.locks.uncertainCount} uncertain)`);
+        if (report.updates?.checked) {
+          console.log(
+            `Updates:  ${report.updates.cli.updateAvailable ? `UPDATE AVAILABLE (${report.updates.cli.current} -> ${report.updates.cli.latest})` : `up to date (v${report.updates.cli.current})`}`
+          );
+        }
         for (const c of report.clients) {
           console.log(`Client ${c.client}: config=${c.configExists ? 'found' : 'missing'}, official=[${c.officialStitchServers.join(', ')}], orchestrator=[${c.orchestratorServers.join(', ')}]`);
         }
@@ -152,6 +162,35 @@ async function main(): Promise<void> {
           console.log(`Export STITCH_ORCHESTRATOR_TOKEN from ${paths.statePath} (never paste tokens into agent chat).`);
         }
       }
+      return;
+    }
+
+    case 'update': {
+      const doctorBefore = await runDoctor({ checkUpdates: false });
+      const res = await runUpdate({
+        apply,
+        connectedExtensionVersion: doctorBefore.gateway.connectedExtensionVersion,
+        gatewayWasRunning: doctorBefore.gateway.reachable,
+        restartGateway: async () => {
+          await stopGatewayDaemon();
+          await startGatewayDaemon();
+        }
+      });
+      if (asJson) {
+        console.log(JSON.stringify(res, null, 2));
+      } else {
+        console.log(res.message);
+        if (!apply && res.commands.length > 0) {
+          console.log('\nManual commands:');
+          for (const c of res.commands) console.log(`  ${c}`);
+        }
+        if (res.check.extension.connectedVersion || res.check.extension.latestReleaseTag) {
+          console.log(
+            `Chrome extension: connected=${res.check.extension.connectedVersion ?? 'unknown'}, latest release=${res.check.extension.latestReleaseTag ?? 'check GitHub Releases'} (${res.check.extension.releasesPageUrl})`
+          );
+        }
+      }
+      if (!res.ok) process.exitCode = 1;
       return;
     }
 
