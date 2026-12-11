@@ -36,11 +36,71 @@ function script(code) {
 }
 
 function mountScenarioPicker(scenarios) {
-  const picker = document.querySelector('#demoScenario');
+  const picker = document.querySelector('#demoScenarioPicker');
+  const trigger = picker.querySelector('#demoScenario');
+  const menu = picker.querySelector('#demoScenarioMenu');
+  const options = [...menu.querySelectorAll('[role="option"]')];
   const requested = new URLSearchParams(location.search).get('scenario');
   const key = Object.hasOwn(scenarios, requested) ? requested : Object.keys(scenarios)[0];
-  picker.value = key;
-  picker.addEventListener('change', () => location.replace('?scenario=' + encodeURIComponent(picker.value)));
+  const selected = options.find(option => option.dataset.scenario === key);
+  selected.setAttribute('aria-selected', 'true');
+  picker.querySelector('#demoScenarioValue').textContent = scenarios[key].label;
+
+  function close() {
+    menu.hidden = true;
+    trigger.setAttribute('aria-expanded', 'false');
+  }
+
+  function open() {
+    menu.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    selected.focus();
+  }
+
+  trigger.addEventListener('click', () => {
+    if (menu.hidden) open();
+    else close();
+  });
+  trigger.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    open();
+  });
+  menu.addEventListener('keydown', event => {
+    const index = options.indexOf(document.activeElement);
+    let next;
+    switch (event.key) {
+      case 'ArrowDown': next = (index + 1) % options.length; break;
+      case 'ArrowUp': next = (index - 1 + options.length) % options.length; break;
+      case 'Home': next = 0; break;
+      case 'End': next = options.length - 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    options[next].focus();
+  });
+  menu.addEventListener('click', event => {
+    const option = event.target.closest('[role="option"]');
+    if (!option) return;
+    if (option === selected) {
+      close();
+      trigger.focus();
+      return;
+    }
+    location.replace('?scenario=' + encodeURIComponent(option.dataset.scenario));
+  });
+  picker.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || menu.hidden) return;
+    event.preventDefault();
+    close();
+    trigger.focus();
+  });
+  picker.addEventListener('focusout', event => {
+    if (!picker.contains(event.relatedTarget)) close();
+  });
+  document.addEventListener('pointerdown', event => {
+    if (!picker.contains(event.target)) close();
+  });
   return scenarios[key];
 }
 
@@ -86,18 +146,25 @@ function initializeExtensionDemo(scenario) {
   start();
 }
 
-function addDemoChrome(html, scenarios, label, setup) {
+function addDemoChrome(html, scenarios, label, setup, dropdownStyles = '') {
   const options = Object.entries(scenarios).map(([key, scenario]) =>
-    '<option value="' + escapeHtml(key) + '">' + escapeHtml(scenario.label) + '</option>').join('\n');
-  const picker = '<div class="demo-bar"><label for="demoScenario">' + escapeHtml(label) + '</label>' +
-    '<select id="demoScenario">' + options + '</select></div>';
-  const styles = '<style>\n' +
+    '<button class="select-option" type="button" role="option" aria-selected="false" tabindex="-1" data-scenario="' +
+    escapeHtml(key) + '"><span class="select-option-title">' + escapeHtml(scenario.label) + '</span></button>').join('\n');
+  const picker = '<div class="demo-bar"><label id="demoScenarioLabel" for="demoScenario">' + escapeHtml(label) + '</label>' +
+    '<div id="demoScenarioPicker" class="custom-select">' +
+    '<button id="demoScenario" class="select-trigger" type="button" role="combobox" aria-haspopup="listbox" ' +
+    'aria-expanded="false" aria-controls="demoScenarioMenu" aria-labelledby="demoScenarioLabel demoScenarioValue">' +
+    '<span id="demoScenarioValue" class="select-trigger-text"></span>' +
+    '<svg class="select-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
+    '</button><div id="demoScenarioMenu" class="select-menu" role="listbox" aria-labelledby="demoScenarioLabel" hidden>' +
+    options + '</div></div></div>';
+  const styles = '<style>\n' + dropdownStyles +
     '.demo-bar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:0 0 12px; ' +
-    'padding:8px 12px; border:1px solid #45464a; border-radius:12px; background:#292a2c; color:#f1f1f1; }\n' +
+    'padding:8px 12px; border:1px solid var(--border); border-radius:12px; background:var(--surface); color:var(--text); }\n' +
     '.demo-bar label { font-size:12px; font-weight:600; }\n' +
-    '.demo-bar select { flex:1; min-width:0; max-width:100%; color-scheme:dark; padding:5px 7px; ' +
-    'border:1px solid #45464a; border-radius:6px; background:#202123; color:#f1f1f1; }\n' +
-    '.demo-bar select:focus-visible { outline:2px solid #a69af5; outline-offset:2px; }\n</style>';
+    '.demo-bar .custom-select { flex:1 1 180px; }\n' +
+    '.demo-bar .custom-select:focus-within { z-index:61; }\n' +
+    '.demo-bar .select-option-title { white-space:normal; }\n</style>';
   const controls = 'const demoScenario = (' + mountScenarioPicker + ')(' + serialize(scenarios) + ');\n' +
     String(disableDemoActions) + '\n' + setup;
 
@@ -142,7 +209,8 @@ dashboard = addDemoChrome(dashboard, dashboardScenarios, 'Dashboard scenario', [
   'const sessionStorage = { getItem: () => null };',
   'const fetch = (' + dashboardFixture + ')(' + [gatewayPackage.version, manifest.version, process.version].map(serialize).join(', ') + ', demoScenario);',
   'const EventSource = class { constructor() { queueMicrotask(() => this.onopen?.()); } addEventListener() {} };'
-].join('\n'));
+].join('\n'), ':root { --low:var(--surface-low); --strong:var(--border-strong); }\n' +
+  await readFile(new URL('dropdown.css', extensionRoot), 'utf8'));
 const dashboardHtml = replaceRequired(dashboard, '</body>', script(
   'disableDemoActions("#pairBtn, [data-revoke], [data-prj-list], [data-prj-data], #tokenInput, #saveTokenBtn");'
 ) + '\n</body>');
