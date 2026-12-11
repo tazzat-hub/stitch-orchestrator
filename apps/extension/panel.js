@@ -860,6 +860,8 @@ if(hasCoordinator){
   }).catch(()=>{});
 }
 
+const extensionVersion = chrome.runtime?.getManifest?.()?.version;
+if ($('extensionVersion') && extensionVersion) $('extensionVersion').textContent = 'v' + extensionVersion;
 updateViewModeButton();
 renderPolicyMenu();
 trackLastNormalWindow();

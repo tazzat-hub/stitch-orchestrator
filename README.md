@@ -62,6 +62,8 @@ flowchart TD
 
 ## Development
 
+The GitHub Pages workflow builds the demos from the current extension and dashboard sources. Run `node scripts/generate-pages-demos.mjs` with Node.js 24+ and serve `site/` with a local static server to preview them. The scenario data lives in `scripts/pages-demo-fixtures.mjs`.
+
 - Core docs: [AGENTS.md](AGENTS.md), [architecture](docs/ARCHITECTURE.md), [protocol](docs/PROTOCOL.md), [recovery](docs/RECOVERY.md), [security](SECURITY.md), [quality & performance](docs/QUALITY.md), [distribution](docs/DISTRIBUTION.md), [interfaces](docs/INTERFACES.md).
 - Operational records: [backlog](docs/BACKLOG.md), [preparation](docs/PREPARATION.md), [MCP capabilities](docs/MCP-CAPABILITIES.md), [benchmarks](benchmarks/README.md), [release readiness](docs/RELEASE-READINESS.md), [ADR-0001](docs/adr/0001-baseline-reconciliation-and-scope.md), [ADR-0002](docs/adr/0002-localhost-auto-auth-and-one-click-pairing.md).
 

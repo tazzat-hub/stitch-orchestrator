@@ -43,6 +43,9 @@ jobs:
       - name: Run full automated test suite
         shell: bash
         run: pnpm test
+      - name: Generate GitHub Pages demos from product sources
+        shell: bash
+        run: node scripts/generate-pages-demos.mjs
       - name: Verify generated plugin adapters have no drift
         shell: bash
         run: node scripts/generate-plugins.mjs --check
