@@ -125,6 +125,7 @@ const INCLUDE = [
   'content.js',
   'panel.html',
   'panel.css',
+  'dropdown.css',
   'panel.js',
   'panel-model.js',
   'motion.js',
