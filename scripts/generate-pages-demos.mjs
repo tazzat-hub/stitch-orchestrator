@@ -1,12 +1,14 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { renderDashboardHtml } from '../apps/gateway/src/dashboard.ts';
+import { dashboardFixture, dashboardScenarios, extensionFixture, extensionScenarios } from './pages-demo-fixtures.mjs';
 
 const root = new URL('../', import.meta.url);
-const read = path => readFile(new URL(path, root), 'utf8');
-const dirs = 'apps/extension/';
-const extensionVersion = JSON.parse(await read(dirs + 'manifest.json')).version;
-const gatewayVersion = JSON.parse(await read('package.json')).version;
+const extensionRoot = new URL('apps/extension/', root);
 const output = new URL('site/demos/', root);
+const [manifest, gatewayPackage] = await Promise.all(
+  [new URL('manifest.json', extensionRoot), new URL('apps/gateway/package.json', root)]
+    .map(async file => JSON.parse(await readFile(file, 'utf8')))
+);
 const policy = [
   "default-src 'none'",
   "script-src 'unsafe-inline'",
@@ -16,194 +18,137 @@ const policy = [
   "form-action 'none'"
 ].join('; ');
 
-function isolate(html) {
-  return html.replace('<head>', '<head>\n<meta http-equiv="Content-Security-Policy" content="' + policy + '">')
-    .replace(/<a\b[^>]*\bhref="[^"]*"[^>]*>/g, tag => tag.replace(/\s+href="[^"]*"/, ' aria-disabled="true"'))
-    .replace('<!doctype html>', '<!doctype html>\n<!-- Generated with node scripts/generate-pages-demos.mjs. -->');
+function replaceRequired(source, match, replacement) {
+  if (!source.includes(match)) throw new Error('Demo source changed: expected ' + match);
+  return source.replace(match, () => replacement);
 }
 
-function extensionFixture(version) {
-  const events = { addListener() {} };
-  const first = '12345678901234567890';
-  const second = '12345678901234567891';
-  const saved = '12345678901234567892';
-  const url = id => 'https://stitch.google.com/projects/' + id;
-  const projects = new Map([[first, 'Example Stitch project'], [second, 'Onboarding exploration'], [saved, 'Archived concepts']]);
-  const tabs = [...projects].slice(0, 2).map(([id, name], i) => ({
-    id: i + 1, windowId: 1, url: url(id), title: name, active: i === 0
-  }));
-  const storage = { stitch_ui_draft_v1: { prompt: 'Use @0101 and @0102 as references for the next screen.' } };
-  const refs = ['0101 — Example screen', '0102 — Next screen'];
-  const localOnly = { status: 'disabled' };
+function serialize(value) {
+  return JSON.stringify(value).replace(/</g, '\\u003c');
+}
 
-  function prepare(payload) {
-    const chips = [];
-    const skipped = [];
-    const events = ['Demo preparation uses sample screens.'];
-    for (const ref of StitchCore.parse(payload.prompt).filter(token => token.kind === 'mention')) {
-      const match = StitchCore.choose(ref, refs.map(label => ({ label })));
-      if (match.status !== 'unique') {
-        const message = ref.raw + ' does not match a sample screen.';
-        if (match.status === 'ambiguous' || payload.missingPolicy === 'strict') {
-          return { ok: false, job: { events: [...events, 'STOP: ' + message] }, error: { message } };
-        }
-        skipped.push(ref.raw);
-        events.push('Skipped ' + ref.raw + ' — no match in the sample project');
-        continue;
-      }
-      const id = 'node_example_' + match.option.label.slice(0, 4);
-      chips.push({ id, label: match.option.label });
-      events.push('Matched ' + ref.raw + ' → ' + match.option.label, 'Verified native chip ' + id);
-    }
-    events.push('Prepared ' + chips.length + ' native mention(s). Final verification passed.');
-    const promptSubmitted = payload.autoSubmit && (!skipped.length || payload.missingPolicy === 'send-literal');
-    if (promptSubmitted) events.push('Send clicked in demo only. No prompt was sent to Stitch.');
-    if (skipped.length && !promptSubmitted) events.push('Auto-submit held for manual review.');
-    return { ok: true, job: { chips, skipped, events, promptSubmitted } };
-  }
+function escapeHtml(value) {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+}
 
-  return {
-    runtime: {
-      getManifest: () => ({ version }),
-      onMessage: events,
-      async sendMessage({ coordinator, payload, projectId }) {
-        switch (coordinator) {
-          case 'getKnownProjects':
-            return { knownProjects: [...projects].map(([projectId, name]) => ({ projectId, name })) };
-          case 'rememberProjects':
-            return { ok: true };
-          case 'getState':
-            return { gateway: localOnly };
-          case 'prepare':
-            return prepare(payload);
-          case 'openProject':
-            tabs.forEach(tab => { tab.active = false; });
-            tabs.push({ id: tabs.length + 1, windowId: 1, url: url(projectId), title: projects.get(projectId), active: true });
-            return { ok: true };
-          default:
-            return { ok: false, error: { message: 'This action requires the installed extension.' } };
-        }
-      }
-    },
-    tabs: {
-      onCreated: events, onRemoved: events, onUpdated: events, onAttached: events, onActivated: events,
-      query: async () => tabs,
-      get: async id => tabs.find(tab => tab.id === id),
-      async update(id) {
-        tabs.forEach(tab => { tab.active = tab.id === id; });
-      },
-      async sendMessage(id) {
-        return { name: tabs.find(tab => tab.id === id)?.title };
-      }
-    },
-    windows: { getAll: async () => [{ id: 1, focused: true }], update: async () => ({ id: 1 }) },
-    webNavigation: {
-      getAllFrames: async id => [{ frameId: 0, url: tabs.find(tab => tab.id === id)?.url }]
-    },
-    storage: { local: { get: async () => storage, set: async entries => Object.assign(storage, entries) } }
-  };
+function script(code) {
+  return '<script>\n' + code.replace(/<\/script/gi, '<\\/script') + '\n</script>';
+}
+
+function mountScenarioPicker(scenarios) {
+  const picker = document.querySelector('#demoScenario');
+  const requested = new URLSearchParams(location.search).get('scenario');
+  const key = Object.hasOwn(scenarios, requested) ? requested : Object.keys(scenarios)[0];
+  picker.value = key;
+  picker.addEventListener('change', () => location.replace('?scenario=' + encodeURIComponent(picker.value)));
+  return scenarios[key];
 }
 
 function disableDemoActions(selector) {
   const disable = () => {
     for (const control of document.querySelectorAll(selector)) {
-      if (!control.disabled) control.disabled = true;
-      control.title = 'Available in the installed product';
+      if (!control.disabled) {
+        control.disabled = true;
+        control.title = 'Available in the installed product';
+      }
     }
   };
   disable();
   new MutationObserver(disable).observe(document.body, {
-    childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ['disabled']
+    childList: true, subtree: true, attributes: true, attributeFilter: ['disabled']
   });
 }
 
-function dashboardFixture(gatewayVersion, extensionVersion) {
-  const now = Date.now();
-  const first = '12345678901234567890';
-  const second = '12345678901234567891';
-  const projectNames = { [first]: 'Example Stitch project', [second]: 'Onboarding exploration' };
-  const gateway = { host: '127.0.0.1', port: 47831, node: 'v24.0.0', version: gatewayVersion };
-  const fixtures = {
-    '/health': { ok: true, connectedBrowsers: 1, uptimeSec: 185 },
-    '/api/v1/doctor': { ok: true, gateway, memoryMb: 82, browser: { connectedCount: 1 } },
-    '/api/v1/sessions': { sessions: [{
-      sessionId: 'browser_example', extensionVersion, connectedAt: now - 185000,
-      capabilities: ['prepare', 'submit', 'observe']
-    }] },
-    '/api/v1/locks': { locks: [] },
-    '/api/v1/pairing/requests': { requests: [] },
-    '/api/v1/credentials': { credentials: [
-      { id: 'cred_browser_demo', kind: 'browser', label: 'Example Chrome profile' },
-      { id: 'cred_agent_demo', kind: 'agent', label: 'Local coding agent' }
-    ] },
-    '/api/v1/projects': { projects: [
-      { projectId: first, name: projectNames[first], jobCount: 2, eventCount: 9 },
-      { projectId: second, name: projectNames[second], jobCount: 1, eventCount: 2 }
-    ] },
-    '/api/v1/jobs': {
-      projectNames,
-      jobs: [
-        { jobId: 'job_example_completed', projectId: first, mode: 'submit', state: 'completed',
-          updatedAt: now - 60000, chips: [{ label: '@0101' }, { label: '@0102' }],
-          observedNodeIds: ['node_example_0103'], promptSubmitted: true },
-        { jobId: 'job_example_prepared', projectId: first, mode: 'prepare', state: 'prepared',
-          updatedAt: now - 180000, chips: [{ label: '@0101' }] },
-        { jobId: 'job_example_stopped', projectId: second, mode: 'prepare', state: 'failed',
-          updatedAt: now - 370000, chips: [],
-          error: { code: 'DRAFT_CONFLICT', message: 'Stitch already contains a draft.' } }
-      ]
+function initializeExtensionDemo(scenario) {
+  disableDemoActions('#toggleViewMode, #clearStitch, #retry, #remoteEnabled, #oneClickPair, #pairGateway, #unpairGateway');
+  document.querySelector('#referenceDetails').open = true;
+  if (scenario.gateway) document.querySelector('#gatewayDetails').open = true;
+  if (scenario.closed) {
+    const menu = document.querySelector('#projectMenu');
+    const observer = new MutationObserver(selectSavedProject);
+    function selectSavedProject() {
+      if (!menu.querySelector('[data-value^="closed:"]')) return;
+      observer.disconnect();
+      setTimeout(() => menu.querySelector('[data-value^="closed:"]')?.click(), 0);
     }
-  };
-
-  return async (path, options) => {
-    const fixture = Object.hasOwn(fixtures, path) ? fixtures[path] : null;
-    const ok = Boolean(fixture) && (!options?.method || options.method === 'GET');
-    return {
-      ok,
-      status: ok ? 200 : 403,
-      json: async () => ok ? fixture : { error: { message: 'This action requires a local gateway.' } }
-    };
-  };
+    observer.observe(menu, { childList: true });
+    selectSavedProject();
+  }
+  if (!scenario.start) return;
+  const prepare = document.querySelector('#prepare');
+  const observer = new MutationObserver(start);
+  function start() {
+    if (prepare.disabled) return;
+    observer.disconnect();
+    prepare.click();
+  }
+  observer.observe(prepare, { attributes: true, attributeFilter: ['disabled'] });
+  start();
 }
 
-const [panel, css, logo, core, model, panelScript] = await Promise.all(
-  ['panel.html', 'panel.css', 'icons/logo.svg', 'core.js', 'panel-model.js', 'panel.js'].map(file => read(dirs + file))
-);
-const logoUrl = 'data:image/svg+xml;base64,' + Buffer.from(logo).toString('base64');
-const panelMock = 'const chrome = (' + extensionFixture + ')(' + JSON.stringify(extensionVersion) + ');';
-const extensionControls = 'disableDemoActions("#toggleViewMode, #clearStitch, #remoteEnabled, #oneClickPair, #pairGateway, #unpairGateway");';
-const demoPanelScript = panelScript.replace(
-  'skipped. Check Stitch for confirmation.',
-  'skipped. No prompt was sent to Stitch.'
-);
-const panelScripts = [panelMock, core, model, demoPanelScript, String(disableDemoActions),
-  extensionControls, 'document.querySelector("#referenceDetails").open = true;'];
-const extension = isolate(panel
-  .replace(/<link rel="icon"[^>]*>/, '')
-  .replace('<link rel="stylesheet" href="panel.css">', '<style>' + css + '\nheader small{display:none}header h1{margin-right:auto}</style>')
-  .replace('src="icons/logo.svg"', 'src="' + logoUrl + '"')
-  .replace(/<script src="core.js"><\/script>[\s\S]*?(?=<\/body>)/, () =>
-    panelScripts.map(script => '<script>\n' + script + '\n</script>').join('\n')));
+function addDemoChrome(html, scenarios, label, setup) {
+  const options = Object.entries(scenarios).map(([key, scenario]) =>
+    '<option value="' + escapeHtml(key) + '">' + escapeHtml(scenario.label) + '</option>').join('\n');
+  const picker = '<div class="demo-bar"><label for="demoScenario">' + escapeHtml(label) + '</label>' +
+    '<select id="demoScenario">' + options + '</select></div>';
+  const styles = '<style>\n' +
+    '.demo-bar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:0 0 12px; ' +
+    'padding:8px 12px; border:1px solid #45464a; border-radius:12px; background:#292a2c; color:#f1f1f1; }\n' +
+    '.demo-bar label { font-size:12px; font-weight:600; }\n' +
+    '.demo-bar select { flex:1; min-width:0; max-width:100%; color-scheme:dark; padding:5px 7px; ' +
+    'border:1px solid #45464a; border-radius:6px; background:#202123; color:#f1f1f1; }\n' +
+    '.demo-bar select:focus-visible { outline:2px solid #a69af5; outline-offset:2px; }\n</style>';
+  const controls = 'const demoScenario = (' + mountScenarioPicker + ')(' + serialize(scenarios) + ');\n' +
+    String(disableDemoActions) + '\n' + setup;
 
-const dashboardMocks = [
+  html = replaceRequired(html, '<head>', '<head>\n<meta http-equiv="Content-Security-Policy" content="' + policy + '">');
+  html = replaceRequired(html, '</head>', styles + '\n</head>');
+  html = replaceRequired(html, '<body>', '<body>\n' + picker + '\n' + script(controls));
+  return html
+    .replace(/<a\b[^>]*\bhref="[^"]*"[^>]*>/g, tag => tag.replace(/\s+href="[^"]*"/, ' aria-disabled="true"'))
+    .replace('<!doctype html>', '<!doctype html>\n<!-- Generated with node scripts/generate-pages-demos.mjs. -->');
+}
+
+async function replaceAssets(source, pattern, render) {
+  const matches = [...source.matchAll(pattern)];
+  for (const [tag, path] of matches) {
+    const file = new URL(path, extensionRoot);
+    if (!file.href.startsWith(extensionRoot.href)) throw new Error('Demo asset must be inside the extension: ' + path);
+    source = replaceRequired(source, tag, await render(tag, file));
+  }
+  return source;
+}
+
+let panel = await readFile(new URL('panel.html', extensionRoot), 'utf8');
+panel = panel.replace(/<link rel="icon"[^>]*>/g, '');
+panel = await replaceAssets(panel, /<link rel="stylesheet" href="([^"]+)">/g,
+  async (_tag, file) => '<style>\n' + await readFile(file, 'utf8') + '\n</style>');
+panel = await replaceAssets(panel, /<img\b[^>]*\bsrc="([^"]+)"[^>]*>/g, async (tag, file) => {
+  const types = { '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' };
+  const type = types[file.pathname.match(/\.[^.]+$/)?.[0]];
+  if (!type) throw new Error('Unsupported demo image type: ' + file.pathname);
+  const image = 'data:' + type + ';base64,' + (await readFile(file)).toString('base64');
+  return tag.replace(/\bsrc="[^"]+"/, 'src="' + image + '"');
+});
+panel = await replaceAssets(panel, /<script src="([^"]+)"><\/script>/g, async (_tag, file) =>
+  script((await readFile(file, 'utf8')).replaceAll('skipped. Check Stitch for confirmation.', 'skipped. No prompt was sent to Stitch.')));
+const extension = addDemoChrome(panel, extensionScenarios, 'Extension scenario',
+  'const chrome = (' + extensionFixture + ')(' + serialize(manifest.version) + ', demoScenario);');
+const extensionHtml = replaceRequired(extension, '</body>', script('(' + initializeExtensionDemo + ')(demoScenario);') + '\n</body>');
+
+let dashboard = renderDashboardHtml(gatewayPackage.version, { loopbackAutoAuth: true, csrfToken: 'demo' });
+dashboard = dashboard.replace("'Live SSE · ' + hostPort", "'Sample data · ' + hostPort");
+dashboard = addDemoChrome(dashboard, dashboardScenarios, 'Dashboard scenario', [
   'const sessionStorage = { getItem: () => null };',
-  'const fetch = (' + dashboardFixture + ')(' + [gatewayVersion, extensionVersion].map(value => JSON.stringify(value)).join(', ') + ');',
+  'const fetch = (' + dashboardFixture + ')(' + [gatewayPackage.version, manifest.version, process.version].map(serialize).join(', ') + ', demoScenario);',
   'const EventSource = class { constructor() { queueMicrotask(() => this.onopen?.()); } addEventListener() {} };'
-].join('\n');
-const dashboard = isolate(renderDashboardHtml(gatewayVersion, { loopbackAutoAuth: true, csrfToken: 'demo' })
-  .replace('<script>', '<script>\n' + dashboardMocks)
-  .replace("'Live SSE · ' + hostPort", "'Sample data · ' + hostPort")
-  .replace("refreshAll();\n\n// Live", [
-    String(disableDemoActions),
-    'disableDemoActions("#pairBtn, [data-revoke], [data-prj-list], [data-prj-data]");',
-    'refreshAll();\n\n// Live'
-  ].join('\n')));
+].join('\n'));
+const dashboardHtml = replaceRequired(dashboard, '</body>', script(
+  'disableDemoActions("#pairBtn, [data-revoke], [data-prj-list], [data-prj-data], #tokenInput, #saveTokenBtn");'
+) + '\n</body>');
 
 await mkdir(output, { recursive: true });
 await Promise.all([
-  writeFile(new URL('extension.html', output), extension),
-  writeFile(new URL('dashboard.html', output), dashboard)
+  writeFile(new URL('extension.html', output), extensionHtml),
+  writeFile(new URL('dashboard.html', output), dashboardHtml)
 ]);

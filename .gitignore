@@ -154,4 +154,7 @@ vite.config.ts.timestamp-*
 # Nx (https://nx.dev/)
 .nx/cache
 .nx/workspace-data
+
+# Generated GitHub Pages demo documents
+/site/demos/
 .nx/migrate-runs
