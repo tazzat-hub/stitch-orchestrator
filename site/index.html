@@ -18,8 +18,8 @@
       <nav aria-label="Main navigation">
         <a href="#quickstart">Quickstart</a>
         <a href="#plugins">Plugins &amp; skills</a>
-        <a href="https://github.com/Tazzat-Lab/stitch-orchestrator/blob/main/docs/GETTING-STARTED.md">Docs</a>
-        <a href="https://github.com/Tazzat-Lab/stitch-orchestrator">GitHub</a>
+        <a href="https://github.com/tazzat-hub/stitch-orchestrator/blob/main/docs/GETTING-STARTED.md">Docs</a>
+        <a href="https://github.com/tazzat-hub/stitch-orchestrator">GitHub</a>
       </nav>
     </div>
   </header>
@@ -31,7 +31,7 @@
         <p>Write a prompt with screen references like <code>@0101</code>. Stitch Orchestrator matches them by title prefix and inserts native mention chips into your Stitch draft. The Chrome extension works on its own, with an optional local gateway for coding agents.</p>
         <div class="actions">
           <a href="#quickstart" class="action primary">Get started</a>
-          <a href="https://github.com/Tazzat-Lab/stitch-orchestrator" class="action">View on GitHub</a>
+          <a href="https://github.com/tazzat-hub/stitch-orchestrator" class="action">View on GitHub</a>
         </div>
       </div>
       <figure class="preview">
@@ -46,7 +46,7 @@
         <article id="standalone" class="card">
           <h3>Standalone Chrome extension</h3>
           <ol>
-            <li><strong>Load the extension.</strong> In <code>chrome://extensions</code>, enable Developer mode and choose <strong>Load unpacked</strong>. Use the <a href="https://github.com/Tazzat-Lab/stitch-orchestrator/releases">extracted release archive</a> or the <code>apps/extension</code> source folder.</li>
+            <li><strong>Load the extension.</strong> In <code>chrome://extensions</code>, enable Developer mode and choose <strong>Load unpacked</strong>. Use the <a href="https://github.com/tazzat-hub/stitch-orchestrator/releases">extracted release archive</a> or the <code>apps/extension</code> source folder.</li>
             <li><strong>Select a project.</strong> Sign in to Stitch, open a project in Chrome, then choose it under <strong>Target project</strong>.</li>
             <li><strong>Prepare and review.</strong> Type your prompt, click <strong>Prepare prompt</strong>, then review and send the draft in Stitch. <strong>Auto-submit</strong> is off by default.</li>
           </ol>
@@ -54,7 +54,7 @@
         <article id="agent-mcp" class="card">
           <h3>Extension + local MCP gateway</h3>
           <ol>
-            <li><strong>Start the gateway.</strong> Follow the <a href="https://github.com/Tazzat-Lab/stitch-orchestrator/blob/main/docs/GETTING-STARTED.md">source setup guide</a>. The gateway listens on <code>127.0.0.1:47831</code> by default.</li>
+            <li><strong>Start the gateway.</strong> Follow the <a href="https://github.com/tazzat-hub/stitch-orchestrator/blob/main/docs/GETTING-STARTED.md">source setup guide</a>. The gateway listens on <code>127.0.0.1:47831</code> by default.</li>
             <li><strong>Pair Chrome.</strong> In the extension, choose <strong>1-click connect (localhost)</strong>, then <strong>Approve pairing</strong> in the local dashboard.</li>
             <li><strong>Connect coding agents.</strong> Run the CLI’s <code>init --apply</code> command to register the MCP endpoint for Claude Code, Codex, or Antigravity.</li>
           </ol>
@@ -64,26 +64,26 @@
 
     <section id="plugins" class="steps" aria-labelledby="plugins-title">
       <h2 id="plugins-title">Agent plugins &amp; skills</h2>
-      <p>Optional plugins for <a href="https://github.com/Tazzat-Lab/stitch-orchestrator/tree/main/plugins/claude-code">Claude Code</a>, <a href="https://github.com/Tazzat-Lab/stitch-orchestrator/tree/main/plugins/codex">Codex</a>, and <a href="https://github.com/Tazzat-Lab/stitch-orchestrator/tree/main/plugins/antigravity">Antigravity</a> share the same four skills. They connect through the local MCP gateway and use the separately installed Chrome extension for browser-backed operations.</p>
+      <p>Optional plugins for <a href="https://github.com/tazzat-hub/stitch-orchestrator/tree/main/plugins/claude-code">Claude Code</a>, <a href="https://github.com/tazzat-hub/stitch-orchestrator/tree/main/plugins/codex">Codex</a>, and <a href="https://github.com/tazzat-hub/stitch-orchestrator/tree/main/plugins/antigravity">Antigravity</a> share the same four skills. They connect through the local MCP gateway and use the separately installed Chrome extension for browser-backed operations.</p>
       <dl class="grid skills">
         <div class="card">
-          <dt><a href="https://github.com/Tazzat-Lab/stitch-orchestrator/tree/main/skills/stitch-init"><code>stitch-init</code></a></dt>
+          <dt><a href="https://github.com/tazzat-hub/stitch-orchestrator/tree/main/skills/stitch-init"><code>stitch-init</code></a></dt>
           <dd>Set up the gateway, pair Chrome, and verify the MCP connection.</dd>
         </div>
         <div class="card">
-          <dt><a href="https://github.com/Tazzat-Lab/stitch-orchestrator/tree/main/skills/stitch-doctor"><code>stitch-doctor</code></a></dt>
+          <dt><a href="https://github.com/tazzat-hub/stitch-orchestrator/tree/main/skills/stitch-doctor"><code>stitch-doctor</code></a></dt>
           <dd>Diagnose connectivity, compatibility, and pairing without changing configuration.</dd>
         </div>
         <div class="card">
-          <dt><a href="https://github.com/Tazzat-Lab/stitch-orchestrator/tree/main/skills/stitch-orchestrate"><code>stitch-orchestrate</code></a></dt>
+          <dt><a href="https://github.com/tazzat-hub/stitch-orchestrator/tree/main/skills/stitch-orchestrate"><code>stitch-orchestrate</code></a></dt>
           <dd>Resolve references, prepare or submit prompts, and monitor Stitch jobs.</dd>
         </div>
         <div class="card">
-          <dt><a href="https://github.com/Tazzat-Lab/stitch-orchestrator/tree/main/skills/stitch-manage"><code>stitch-manage</code></a></dt>
+          <dt><a href="https://github.com/tazzat-hub/stitch-orchestrator/tree/main/skills/stitch-manage"><code>stitch-manage</code></a></dt>
           <dd>Inventory projects and screens, maintain reference IDs, and export assets through official Stitch MCP.</dd>
         </div>
       </dl>
-      <a href="https://github.com/Tazzat-Lab/stitch-orchestrator/blob/main/docs/GETTING-STARTED.md#option-b--install-orchestration-skills--plugins-from-marketplace-no-zip-downloads">Plugin setup guide</a>
+      <a href="https://github.com/tazzat-hub/stitch-orchestrator/blob/main/docs/GETTING-STARTED.md#option-b--install-orchestration-skills--plugins-from-marketplace-no-zip-downloads">Plugin setup guide</a>
     </section>
 
     <section class="dashboard" aria-labelledby="dashboard-title">
@@ -103,12 +103,12 @@
     <div class="shell bottom">
       <p>An independent companion for Google Stitch.</p>
       <nav aria-label="More resources">
-        <a href="https://github.com/Tazzat-Lab/stitch-orchestrator/blob/main/docs/GETTING-STARTED.md">Setup docs</a>
-        <a href="https://github.com/Tazzat-Lab/stitch-orchestrator/releases">Releases</a>
-        <a href="https://github.com/Tazzat-Lab/stitch-orchestrator">Repository</a>
-        <a id="safety" href="https://github.com/Tazzat-Lab/stitch-orchestrator/blob/main/SECURITY.md">Security</a>
+        <a href="https://github.com/tazzat-hub/stitch-orchestrator/blob/main/docs/GETTING-STARTED.md">Setup docs</a>
+        <a href="https://github.com/tazzat-hub/stitch-orchestrator/releases">Releases</a>
+        <a href="https://github.com/tazzat-hub/stitch-orchestrator">Repository</a>
+        <a id="safety" href="https://github.com/tazzat-hub/stitch-orchestrator/blob/main/SECURITY.md">Security</a>
         <a href="./privacy.html">Privacy policy</a>
-        <a href="https://github.com/Tazzat-Lab/stitch-orchestrator/issues">Issues</a>
+        <a href="https://github.com/tazzat-hub/stitch-orchestrator/issues">Issues</a>
       </nav>
     </div>
   </footer>

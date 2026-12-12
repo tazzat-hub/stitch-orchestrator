@@ -1,11 +1,11 @@
 # Stitch Orchestrator
 
-[![CI](https://github.com/Tazzat-Lab/stitch-orchestrator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Tazzat-Lab/stitch-orchestrator/actions/workflows/ci.yml)
-[![Extension tests](https://github.com/Tazzat-Lab/stitch-orchestrator/actions/workflows/extension-tests.yml/badge.svg?branch=main)](https://github.com/Tazzat-Lab/stitch-orchestrator/actions/workflows/extension-tests.yml)
-[![Workflow security](https://github.com/Tazzat-Lab/stitch-orchestrator/actions/workflows/workflow-security.yml/badge.svg?branch=main)](https://github.com/Tazzat-Lab/stitch-orchestrator/actions/workflows/workflow-security.yml)
+[![CI](https://github.com/tazzat-hub/stitch-orchestrator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tazzat-hub/stitch-orchestrator/actions/workflows/ci.yml)
+[![Extension tests](https://github.com/tazzat-hub/stitch-orchestrator/actions/workflows/extension-tests.yml/badge.svg?branch=main)](https://github.com/tazzat-hub/stitch-orchestrator/actions/workflows/extension-tests.yml)
+[![Workflow security](https://github.com/tazzat-hub/stitch-orchestrator/actions/workflows/workflow-security.yml/badge.svg?branch=main)](https://github.com/tazzat-hub/stitch-orchestrator/actions/workflows/workflow-security.yml)
 [![MCP: Streamable HTTP](https://img.shields.io/badge/MCP-Streamable%20HTTP-blue)](docs/PROTOCOL.md)
 [![Benchmarks: local](https://img.shields.io/badge/benchmarks-local%20synthetic-blue)](benchmarks/README.md)
-[![Secret scan](https://github.com/Tazzat-Lab/stitch-orchestrator/actions/workflows/gitleaks.yml/badge.svg?branch=main)](https://github.com/Tazzat-Lab/stitch-orchestrator/actions/workflows/gitleaks.yml)
+[![Secret scan](https://github.com/tazzat-hub/stitch-orchestrator/actions/workflows/gitleaks.yml/badge.svg?branch=main)](https://github.com/tazzat-hub/stitch-orchestrator/actions/workflows/gitleaks.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
 Stitch Orchestrator is an open-source, browser-backed Streamable HTTP MCP bridge for Google Stitch. It lets Claude Code, Codex, and Antigravity prepare, submit, and monitor Stitch prompts through Chrome when the official Stitch MCP cannot generate or edit `DESIGN_V2` screens. The project complements the official Stitch MCP and does not teach UI design.
@@ -38,9 +38,9 @@ See the full [Getting Started guide](docs/GETTING-STARTED.md) for npm/source ins
    stitch-orchestrator init --apply   # writes HTTP MCP URL + local bearer auth with timestamped backups
    ```
 4. **Install orchestration skills via Marketplace (no ZIP download needed once public):**
-   - **Claude Code:** `/plugin marketplace add Tazzat-Lab/stitch-orchestrator` -> `/plugin install stitch-orchestrator@tazzat-lab-stitch-orchestrator`
-   - **Antigravity:** `agy plugin install https://github.com/Tazzat-Lab/stitch-orchestrator/tree/main/plugins/antigravity`
-   - **Codex:** `npx codex-marketplace add Tazzat-Lab/stitch-orchestrator --plugins`
+   - **Claude Code:** `/plugin marketplace add tazzat-hub/stitch-orchestrator` -> `/plugin install stitch-orchestrator@tazzat-lab-stitch-orchestrator`
+   - **Antigravity:** `agy plugin install https://github.com/tazzat-hub/stitch-orchestrator/tree/main/plugins/antigravity`
+   - **Codex:** `npx codex-marketplace add tazzat-hub/stitch-orchestrator --plugins`
 5. **Verify:** Run `stitch-orchestrator doctor` (or `doctor_run` over MCP). Use official Stitch MCP for inventory/metadata/downloads and route unsupported `DESIGN_V2` generation/editing to Stitch Orchestrator before dispatch.
 
 The extension popup is for manual prompt preparation and local controls. Agents use Streamable HTTP MCP; neither popup nor dashboard needs to be open. Browser-backed execution requires an available authenticated Chrome session, and remote execution is opt-in.

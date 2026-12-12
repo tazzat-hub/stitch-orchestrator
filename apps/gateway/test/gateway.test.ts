@@ -340,7 +340,7 @@ describe('Gateway M3: Streamable HTTP MCP, durable jobs, security, and fault inj
     expect(html).toContain('detail-stats');
     expect(html).toContain('data-filter="uncertain"');
     expect(html).toContain('id="copyDiagBtn"');
-    expect(html).toContain('https://github.com/Tazzat-Lab/stitch-orchestrator');
+    expect(html).toContain('https://github.com/tazzat-hub/stitch-orchestrator');
     expect(html).toContain('docs/GETTING-STARTED.md');
     expect(html).toContain('/[_\\s-]+/');
     expect(html).toContain('/^v(\\d+).*/');

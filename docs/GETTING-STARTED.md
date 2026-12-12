@@ -21,7 +21,7 @@ stitch-orchestrator start
 **From source (during private pre-release or local development):**
 
 ```bash
-git clone https://github.com/Tazzat-Lab/stitch-orchestrator.git
+git clone https://github.com/tazzat-hub/stitch-orchestrator.git
 cd stitch-orchestrator
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm build
@@ -38,7 +38,7 @@ If port `47831` is already used by another local app, `stitch-orchestrator` fail
 
 ## Step 2: Install and pair the Chrome extension (once per Chrome profile)
 
-1. Download the extension ZIP and `SHA256SUMS.txt` from the [GitHub release you want to install](https://github.com/Tazzat-Lab/stitch-orchestrator/releases). For source development, load `apps/extension/` instead. Verify the ZIP checksum before installing:
+1. Download the extension ZIP and `SHA256SUMS.txt` from the [GitHub release you want to install](https://github.com/tazzat-hub/stitch-orchestrator/releases). For source development, load `apps/extension/` instead. Verify the ZIP checksum before installing:
    ```bash
    sha256sum -c SHA256SUMS.txt --ignore-missing
    ```
@@ -70,17 +70,17 @@ Once the repository is public, install the skills directly from the repository's
 
 - **Claude Code** (`.claude-plugin/marketplace.json`):
   ```bash
-  /plugin marketplace add Tazzat-Lab/stitch-orchestrator
+  /plugin marketplace add tazzat-hub/stitch-orchestrator
   /plugin install stitch-orchestrator@tazzat-lab-stitch-orchestrator
   ```
 - **Antigravity** (`plugins/antigravity/plugin.json`):
   ```bash
-  agy plugin install https://github.com/Tazzat-Lab/stitch-orchestrator/tree/main/plugins/antigravity
+  agy plugin install https://github.com/tazzat-hub/stitch-orchestrator/tree/main/plugins/antigravity
   ```
   *(And via 1-click install once listed in the Antigravity Agent Marketplace.)*
 - **Codex** (`.agents/plugins/marketplace.json` & `plugins/codex/.codex-plugin/plugin.json`):
   ```bash
-  npx codex-marketplace add Tazzat-Lab/stitch-orchestrator --plugins
+  npx codex-marketplace add tazzat-hub/stitch-orchestrator --plugins
   ```
 
 *(Fallback plugin ZIPs are also published on GitHub Releases for air-gapped or pinned offline installs.)*

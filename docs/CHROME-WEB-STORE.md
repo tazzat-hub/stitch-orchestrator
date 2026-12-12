@@ -7,7 +7,7 @@
 - **Short description** Use the uploaded manifest description. “Prepare and verify Stitch prompts with optional submission and opt-in local gateway coordination.”
 - **Category** Workflow & Planning. [Store categories](https://developer.chrome.com/docs/webstore/best-practices#choose-your-extensions-category-well)
 - **Language** English.
-- **Website** https://tazzat-lab.github.io/stitch-orchestrator/
+- **Website** https://tazzat-hub.github.io/stitch-orchestrator/
 - **Store icon** `apps/extension/icons/icon-128.png`.
 - **Screenshots** Use the released extension on a disposable project with a sample prompt. Show the side panel in prepare-only mode and the verified prompt in Stitch. For an optional gateway screenshot, use sample jobs and hide credentials and private projects. Export at 1280 × 800. [Store image requirements](https://developer.chrome.com/docs/webstore/images)
 
@@ -50,7 +50,7 @@ Prepare and verify prompts and screen references in the user’s selected Google
 - **User activity** for Stitch preparation, submission and generation events and status used in job monitoring and recovery.
 - **Website content** for prompts, references, project names and editor content used for preparation and verification. Prompt text can include information the user chooses to enter.
 
-Review the publisher certifications against the deployed policy and the release. The policy URL for the form is `https://tazzat-lab.github.io/stitch-orchestrator/privacy.html` once the page is deployed. [Chrome privacy form](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy) · [Chrome user data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq)
+Review the publisher certifications against the deployed policy and the release. The policy URL for the form is `https://tazzat-hub.github.io/stitch-orchestrator/privacy.html` once the page is deployed. [Chrome privacy form](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy) · [Chrome user data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq)
 
 ## Reviewer instructions
 

@@ -7,8 +7,8 @@ const cliPkg = require('../package.json') as { name: string; version: string };
 export const CLI_PACKAGE_NAME = cliPkg.name || '@stitch-orchestrator/cli';
 export const CLI_VERSION = cliPkg.version || '0.1.0-alpha.1';
 export const DEFAULT_NPM_LATEST_URL = `https://registry.npmjs.org/${encodeURIComponent(CLI_PACKAGE_NAME)}/latest`;
-export const DEFAULT_GITHUB_RELEASES_API = 'https://api.github.com/repos/Tazzat-Lab/stitch-orchestrator/releases?per_page=1';
-export const RELEASES_PAGE_URL = 'https://github.com/Tazzat-Lab/stitch-orchestrator/releases';
+export const DEFAULT_GITHUB_RELEASES_API = 'https://api.github.com/repos/tazzat-hub/stitch-orchestrator/releases?per_page=1';
+export const RELEASES_PAGE_URL = 'https://github.com/tazzat-hub/stitch-orchestrator/releases';
 
 interface ParsedSemver {
   major: number;

@@ -1,6 +1,6 @@
 # M8 public-release readiness checklist
 
-Audit record of every security, licensing, packaging, privacy, and documentation gate required before switching `Tazzat-Lab/stitch-orchestrator` from `private` to `public` or tagging the first public alpha release.
+Audit record of every security, licensing, packaging, privacy, and documentation gate required before switching `tazzat-hub/stitch-orchestrator` from `private` to `public` or tagging the first public alpha release.
 
 Use the [release testing runbook](RELEASE-TESTING.md) to record clean installations from GitHub Releases, npm and the Chrome Web Store as each channel becomes available.
 
@@ -18,7 +18,9 @@ Use the [release testing runbook](RELEASE-TESTING.md) to record clean installati
 - **Plugin drift gate:** `node scripts/generate-plugins.mjs --check` enforces that `plugins/` never drifts from shared `skills/`.
 - **Privacy audit:** Tracked repository files contain zero private or disposable Stitch project identifiers, zero local workstation paths, and zero credentials.
 
-## 2. GitHub repository controls already active (audited via API)
+## 2. GitHub repository controls
+
+The following branch and tag rules describe the configuration before the transfer from Tazzat-Lab. Recreate the two previously inherited rules under tazzat-hub and verify the repository-level rules when changing visibility. GitHub Free does not enforce rulesets on this repository while it is private. Actions still uses read-only default tokens, forbids Actions PR approvals, and requires pinned action SHAs.
 
 - Default branch `main` protected by:
   - Org ruleset `release-branch-no-force-push-no-delete` (blocks force push and deletion).
@@ -27,15 +29,15 @@ Use the [release testing runbook](RELEASE-TESTING.md) to record clean installati
   - Repo ruleset `main-maintainer-review` (`29069243`, admin `pull_request`-only bypass): 1 approval, CODEOWNERS (`* @narekntm`) review, dismiss stale approvals on push.
 - Actions default token permissions: `read`; `can_approve_pull_request_reviews: false`; `sha_pinning_required: true`.
 - `allow_auto_merge: false`, `delete_branch_on_merge: true`, `has_wiki: false`, `dependabot_security_updates: enabled`.
-- Zero repository secrets, zero deploy keys, zero deployment environments, and zero self-hosted runners accessible to this repository.
+- Zero repository secrets, zero deploy keys, and zero self-hosted runners accessible to this repository. The `github-pages` environment has no secrets.
 
 ## 3. Required manual actions before / immediately upon going public
 
 ### A. Switch local agent GitHub authentication to repository-scoped credentials
 
-Before making the repository public, replace broad personal `gh` credentials in local agent sessions with a dedicated **fine-grained PAT** or **GitHub App installation** scoped strictly to `Tazzat-Lab/stitch-orchestrator`:
+Before making the repository public, replace broad personal `gh` credentials in local agent sessions with a dedicated **fine-grained PAT** or **GitHub App installation** scoped strictly to `tazzat-hub/stitch-orchestrator`:
 
-- **Repository access:** Only select repositories -> `Tazzat-Lab/stitch-orchestrator`.
+- **Repository access:** Only select repositories -> `tazzat-hub/stitch-orchestrator`.
 - **Minimum permissions:** `Contents: Read and write`, `Pull requests: Read and write`, `Issues: Read and write`, `Metadata: Read-only`.
 - **Explicitly omit:** Administration, Workflows (unless intentionally editing `.github/workflows/`), Organization permissions, Secrets, and access to any private repositories.
 - **Expiration:** Short lifetime (30–90 days) with calendar reminder to rotate.
