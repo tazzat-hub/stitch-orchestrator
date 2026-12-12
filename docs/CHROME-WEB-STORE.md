@@ -66,19 +66,6 @@ Choose **Public** for the initial submission. After approval, use **Add to Chrom
 
 ## Stage subsequent package updates
 
-Give the extension a higher version in `apps/extension/manifest.json`, build and test the release, then attach the verified extension ZIP and `SHA256SUMS.txt` to its GitHub release. Run **Stage Chrome Web Store update** in Actions from `main` and enter that release tag. Leave **Submit the update for staged review** off to verify the ZIP and manifest without contacting the Store.
+Give the extension a higher version in `apps/extension/manifest.json`, build and test the release, then attach the verified extension ZIP and `SHA256SUMS.txt` to its GitHub release. Follow the [release testing runbook](RELEASE-TESTING.md) to verify the packaged extension.
 
-For the first live run, publish the original Store listing manually. In a Google Cloud project, enable the Chrome Web Store API and create a dedicated service account. Link it in the publisher’s Chrome Web Store Developer Dashboard settings. The linked account can manage items for that publisher.
-
-Use Google Cloud Workload Identity Federation with service account impersonation. Restrict the provider to `tazzat-hub/stitch-orchestrator`, `refs/heads/main`, and the `chrome-web-store` GitHub environment. Grant `roles/iam.workloadIdentityUser` on the service account to the corresponding federated principal. In the GitHub environment, allow deployments from `main` and set:
-
-| Environment variable | Value |
-| --- | --- |
-| `CWS_WORKLOAD_IDENTITY_PROVIDER` | Full Google Cloud workload identity provider resource name |
-| `CWS_SERVICE_ACCOUNT` | Linked service account email |
-| `CWS_PUBLISHER_ID` | Publisher ID from the Developer Dashboard |
-| `CWS_ITEM_ID` | Existing Stitch Orchestrator item ID |
-
-Run again with **Submit the update for staged review** enabled when ready. The workflow checks that the item has a public release, uploads the verified ZIP, and requests staged review. After Google approves it, publish the staged revision in the Developer Dashboard. If an upload or submission gives an uncertain result, check the dashboard before rerunning. Review listing and privacy changes in the dashboard when the release changes permissions or data handling.
-
-[Store API guide](https://developer.chrome.com/docs/webstore/using-api/) · [Store service accounts](https://developer.chrome.com/docs/webstore/service-accounts) · [Google Cloud federation for GitHub Actions](https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines)
+Maintainers verify and submit that package for staged review from the private publishing repository. After Google approves it, publish the staged revision in the Developer Dashboard. Review listing and privacy changes in the dashboard when the release changes permissions or data handling.
