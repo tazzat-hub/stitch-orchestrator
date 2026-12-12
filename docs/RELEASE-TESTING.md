@@ -28,6 +28,16 @@ Publish the npm tarballs in dependency order: protocol, gateway, then CLI. Use t
 
 Keep candidate results separate from published-channel results. The GitHub draft lets maintainers inspect the assets and test a ZIP they download from the release page. Mark external GitHub verification complete only after testing the published prerelease with the same access as the intended audience.
 
+### Install the plugin ZIPs
+
+Download the client ZIP and verify its SHA-256 against the selected release. Claude Code and Codex need the matching marketplace catalog. Get it from the repository at the exact release tag or commit listed in the release notes.
+
+- **Claude Code:** In an empty catalog folder, save the matching `.claude-plugin/marketplace.json` and extract the ZIP into `plugins/claude-code/`. Run `claude plugin marketplace add <catalog-folder>`, then `claude plugin install stitch-orchestrator@tazzat-lab-stitch-orchestrator`.
+- **Codex:** In an empty catalog folder, save the matching `.agents/plugins/marketplace.json` and extract the ZIP into `plugins/codex/`. Run `codex plugin marketplace add <catalog-folder>`, then `codex plugin add stitch-orchestrator@tazzat-lab-stitch-orchestrator`.
+- **Antigravity:** Extract the ZIP into a folder and run `agy plugin install <extracted-folder>`. The installed plugin starts disabled until its local gateway credential is configured. Use Antigravity’s plugin settings to configure and enable it.
+
+The Claude Code and Codex plugin configurations reference `STITCH_ORCHESTRATOR_TOKEN`. Supply it through the local client environment as described in [Getting started](GETTING-STARTED.md). A client reporting the plugin installed confirms package compatibility. A fresh session making a prepare-only request through the released gateway confirms runtime integration.
+
 ## Chrome Web Store submission
 
 1. Sign in to the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole) with the publisher account. Complete registration and the one-time fee if required, and enable two-step verification. [Developer registration](https://developer.chrome.com/docs/webstore/register)
