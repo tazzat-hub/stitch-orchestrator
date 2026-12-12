@@ -1,0 +1,103 @@
+name: Stage Chrome Web Store update
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: GitHub release tag containing the verified extension ZIP
+        required: true
+        type: string
+      submit_for_review:
+        description: Submit the update for staged review
+        default: false
+        type: boolean
+
+permissions: {}
+
+concurrency:
+  group: chrome-web-store-update
+  cancel-in-progress: false
+
+jobs:
+  stage:
+    name: Verify release package and optionally stage update
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: chrome-web-store
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Download and verify the release ZIP
+        id: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9]+)*$ ]]; then
+            echo "Enter a version tag such as v0.1.0-alpha.2." >&2
+            exit 1
+          fi
+
+          is_draft=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)
+          if [[ "$is_draft" != false ]]; then
+            echo "Select a published GitHub release." >&2
+            exit 1
+          fi
+
+          release_dir=$(mktemp -d)
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --dir "$release_dir" --pattern 'stitch-orchestrator-extension-*.zip' --pattern 'SHA256SUMS.txt'
+          cd "$release_dir"
+          shopt -s nullglob
+          packages=(stitch-orchestrator-extension-*.zip)
+          if (( ${#packages[@]} != 1 )); then
+            echo "Expected one extension ZIP on the release." >&2
+            exit 1
+          fi
+          package=${packages[0]}
+          if [[ ! "$package" =~ ^stitch-orchestrator-extension-([0-9]+(\.[0-9]+){0,3})\.zip$ ]]; then
+            echo "The ZIP filename must include a Chrome extension version." >&2
+            exit 1
+          fi
+          version=${BASH_REMATCH[1]}
+          expected=$(awk -v file="$package" '$2 == file {print $1}' SHA256SUMS.txt)
+          if [[ ! "$expected" =~ ^[a-f0-9]{64}$ ]]; then
+            echo "Expected one SHA-256 digest for the extension ZIP." >&2
+            exit 1
+          fi
+          printf '%s  %s\n' "$expected" "$package" | sha256sum --check --strict
+          unzip -p "$package" manifest.json | jq -e --arg version "$version" \
+            '.manifest_version == 3 and .version == $version' > /dev/null
+          printf 'version=%s\npackage=%s\n' "$version" "$release_dir/$package" >> "$GITHUB_OUTPUT"
+          printf 'Verified extension %s from %s (SHA-256 %s).\n' "$version" "$RELEASE_TAG" "$expected"
+      - name: Authenticate to the Chrome Web Store
+        if: inputs.submit_for_review
+        id: google-auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.CWS_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.CWS_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Upload and submit for staged review
+        if: inputs.submit_for_review
+        env:
+          CWS_ACCESS_TOKEN: ${{ steps.google-auth.outputs.access_token }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_ITEM_ID: ${{ vars.CWS_ITEM_ID }}
+          EXTENSION_PACKAGE: ${{ steps.release.outputs.package }}
+          EXTENSION_VERSION: ${{ steps.release.outputs.version }}
+        run: node scripts/stage-chrome-web-store.mjs
