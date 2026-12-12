@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy · Stitch Orchestrator</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="shell">
+    <p><a href="./">Stitch Orchestrator</a></p>
+    <h1>Privacy policy</h1>
+    <p>This policy covers Stitch Orchestrator for Chrome, version 0.6.0, and its use of the optional paired gateway.</p>
+
+    <h2>What the extension handles</h2>
+    <p>Stitch Orchestrator reads supported Google Stitch tabs and project frames to find your selected project and prepare a prompt. It processes Stitch project names, identifiers and URLs, screen references, and the composer and generation state needed to find and verify references and report the outcome. It processes the prompt text you enter or that a paired gateway supplies. The extension uses your existing signed-in Stitch tab and does not request access to your Google password or authentication cookies.</p>
+
+    <h2>Where data goes</h2>
+    <p>In standalone mode, the extension writes the prepared prompt into the Stitch editor for your review. If you send it in Stitch or enable Auto-submit, Google Stitch receives the prompt through its normal submission flow. Google handles its service data under the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</p>
+    <p>Gateway control is off by default. If you pair and enable it, the extension exchanges requests, results, and authentication and session information with the gateway you configure. That exchange can include project names and identifiers, prompts, job status, and diagnostics. The gateway runs on your computer by default. If you configure a gateway elsewhere, the data goes to that endpoint. An authorized agent client can send prompts and receive results through the gateway. Your gateway operator and agent provider govern how they handle their copies of that data.</p>
+    <p>The extension does not send usage analytics to the publisher. The publisher does not sell extension user data, use it for advertising, or use it for lending or credit decisions. Use and transfer of information received from Chrome APIs adhere to the <a href="https://developer.chrome.com/docs/webstore/program-policies/limited-use">Chrome Web Store Limited Use requirements</a>.</p>
+
+    <h2>Storage and controls</h2>
+    <p>Chrome stores data in this extension’s local storage, including prompt drafts, settings, recent Stitch projects, recent operation records and diagnostics, and gateway pairing credentials. Data can remain between browser sessions. Use <strong>Clear local prompt</strong> to clear the composer draft, <strong>Kill switch &amp; unpair</strong> to disconnect the gateway and clear the extension’s pairing configuration, or remove the extension to clear its Chrome storage. If you copy a diagnostic log, it goes to your clipboard so you can choose where to share it.</p>
+    <p>The gateway keeps its own local database on the host where it runs. If you operate it, you can use its dashboard to delete stored project records and job history. Clearing Chrome or gateway data does not remove content already held by Stitch or an agent client.</p>
+
+    <h2>Contact</h2>
+    <p>For privacy questions, use the developer contact email on the Stitch Orchestrator Chrome Web Store listing.</p>
+  </main>
+</body>
+</html>

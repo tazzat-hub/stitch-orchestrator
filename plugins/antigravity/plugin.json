@@ -6,10 +6,10 @@
   "logo": "assets/logo.svg",
   "author": {
     "name": "Tazzat Lab",
-    "url": "https://github.com/Tazzat-Lab/stitch-orchestrator"
+    "url": "https://github.com/tazzat-hub/stitch-orchestrator"
   },
-  "homepage": "https://github.com/Tazzat-Lab/stitch-orchestrator",
-  "repository": "https://github.com/Tazzat-Lab/stitch-orchestrator",
+  "homepage": "https://github.com/tazzat-hub/stitch-orchestrator",
+  "repository": "https://github.com/tazzat-hub/stitch-orchestrator",
   "suggestedPrompts": [
     "Check Stitch Orchestrator gateway and Chrome pairing diagnostics",
     "Prepare a Stitch prompt with @0001 screen references without submitting",

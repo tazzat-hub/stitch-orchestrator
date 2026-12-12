@@ -8,9 +8,9 @@ export interface DashboardRenderOptions {
   csrfToken?: string | null;
 }
 
-const REPO_URL = 'https://github.com/Tazzat-Lab/stitch-orchestrator';
-const DOCS_URL = 'https://github.com/Tazzat-Lab/stitch-orchestrator/blob/main/docs/GETTING-STARTED.md';
-const GUIDE_URL = 'https://github.com/Tazzat-Lab/stitch-orchestrator#readme';
+const REPO_URL = 'https://github.com/tazzat-hub/stitch-orchestrator';
+const DOCS_URL = 'https://github.com/tazzat-hub/stitch-orchestrator/blob/main/docs/GETTING-STARTED.md';
+const GUIDE_URL = 'https://github.com/tazzat-hub/stitch-orchestrator#readme';
 
 function escapeHtmlAttr(value: string): string {
   return value.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] || ch);
@@ -448,7 +448,7 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:12px;fl
               <li>Open the Chrome extension → <strong>Local gateway &amp; pairing</strong> → click <strong>1-click connect</strong> and approve here.</li>
               <li>Optional agent skill plugins:
                 <ul class="plugin-list">
-                  <li><strong>Claude Code:</strong><code class="cmd-inline">/plugin marketplace add Tazzat-Lab/stitch-orchestrator
+                  <li><strong>Claude Code:</strong><code class="cmd-inline">/plugin marketplace add tazzat-hub/stitch-orchestrator
 /plugin install stitch-orchestrator@stitch-orchestrator</code></li>
                   <li><strong>Codex:</strong> add the repo catalog <code>.agents/plugins/marketplace.json</code> or install the Codex plugin archive from Releases.</li>
                   <li><strong>Antigravity:</strong> install the <code>plugins/antigravity</code> bundle from GitHub Releases or a local clone.</li>

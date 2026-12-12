@@ -4,7 +4,7 @@
   "description": "Browser-backed Streamable HTTP MCP bridge and orchestration-only skills for Google Stitch.",
   "owner": {
     "name": "Tazzat Lab",
-    "url": "https://github.com/Tazzat-Lab/stitch-orchestrator"
+    "url": "https://github.com/tazzat-hub/stitch-orchestrator"
   },
   "plugins": [
     {

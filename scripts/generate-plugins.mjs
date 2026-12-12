@@ -12,7 +12,7 @@ const skillsSrc = join(root, 'skills');
 const checkOnly = process.argv.includes('--check');
 
 const VERSION = rootPkg.version;
-const REPO_URL = 'https://github.com/Tazzat-Lab/stitch-orchestrator';
+const REPO_URL = 'https://github.com/tazzat-hub/stitch-orchestrator';
 const MCP_URL = 'http://127.0.0.1:47831/mcp';
 const LOGO_SVG = readFileSync(join(root, 'apps', 'extension', 'icons', 'logo.svg'), 'utf8');
 const SKILL_NAMES = readdirSync(skillsSrc, { withFileTypes: true })
