@@ -12,4 +12,6 @@ Proposed commands: init, doctor, start, stop, restart, status, pair, unpair, pro
 
 ## Releases
 
+Use the [release testing and Chrome Web Store runbook](RELEASE-TESTING.md) to verify the download, install, and upgrade experience for every distribution channel.
+
 Version components independently and publish a compatibility matrix. Proposed initial versions: extension 0.5.x, gateway/CLI/plugins 0.1.x, protocol v1. Build extension ZIP, per-client plugin archives, checksums and release manifest; publish npm only after package ownership and install tests. Preserve Apache-2.0 license, audit dependencies/assets, unofficial disclaimer. CI should validate skills, manifest and packaging against real client versions, clean install/upgrade/uninstall. Do not publish until release gates in IMPLEMENTATION-PLAN.md pass.

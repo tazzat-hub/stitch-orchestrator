@@ -2,6 +2,8 @@
 
 Audit record of every security, licensing, packaging, privacy, and documentation gate required before switching `Tazzat-Lab/stitch-orchestrator` from `private` to `public` or tagging the first public alpha release.
 
+Use the [release testing runbook](RELEASE-TESTING.md) to record clean installations from GitHub Releases, npm and the Chrome Web Store as each channel becomes available.
+
 **Current repository visibility:** `private` (do not change visibility until all manual pre-public gates below are verified).
 
 ## 1. Automated quality, security, and supply-chain gates (verified)

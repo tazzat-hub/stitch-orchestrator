@@ -38,7 +38,7 @@ If port `47831` is already used by another local app, `stitch-orchestrator` fail
 
 ## Step 2: Install and pair the Chrome extension (once per Chrome profile)
 
-1. Download `stitch-orchestrator-extension-0.5.0.zip` and `SHA256SUMS.txt` from the GitHub Release (or use `apps/extension/` directly when running from source) and verify the checksum:
+1. Download the extension ZIP and `SHA256SUMS.txt` from the [GitHub release you want to install](https://github.com/Tazzat-Lab/stitch-orchestrator/releases). For source development, load `apps/extension/` instead. Verify the ZIP checksum before installing:
    ```bash
    sha256sum -c SHA256SUMS.txt --ignore-missing
    ```

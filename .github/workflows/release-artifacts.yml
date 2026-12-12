@@ -44,6 +44,15 @@ jobs:
       - name: Generate CycloneDX SBOM, release archives, and SHA256SUMS.txt
         shell: bash
         run: pnpm package:release
+      - name: Stage npm publication tarballs and append checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          for package_dir in packages/protocol apps/gateway apps/cli; do
+            pnpm --dir "$package_dir" pack --pack-destination "$PWD/dist"
+          done
+          cd dist
+          sha256sum -- *.tgz >> SHA256SUMS.txt
       - name: Verify SHA256SUMS.txt integrity
         shell: bash
         run: |
@@ -55,6 +64,7 @@ jobs:
           name: stitch-orchestrator-release-artifacts
           path: |
             dist/*.zip
+            dist/*.tgz
             dist/sbom.cdx.json
             dist/release-manifest.json
             dist/SHA256SUMS.txt
