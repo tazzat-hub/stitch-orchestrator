@@ -1,6 +1,6 @@
 # Security policy
 
-The project is pre-alpha and has not established production security. Report vulnerabilities through GitHub private vulnerability reporting if enabled. Otherwise, contact a maintainer privately. Do not post secrets or exploit details in public issues.
+The project is an early 0.x release and has not had an independent security audit. Report vulnerabilities through GitHub private vulnerability reporting if enabled. Otherwise, contact a maintainer privately. Do not post secrets or exploit details in public issues.
 
 ## Requirements
 
@@ -14,7 +14,7 @@ The project is pre-alpha and has not established production security. Report vul
 - Limit request sizes, event buffers, concurrency, timeouts, storage and retry budgets. Fail closed on schema/version/storage errors.
 - Dependency lockfiles, license audit, secret scan, reproducible releases, checksums and pinned CI actions. Untrusted PRs must never access live Stitch secrets or privileged publish workflows.
 
-Document limitations and test authentication, pairing, revocation, replay, draft protection, unsafe retry, origin and permission boundaries before public alpha.
+Document limitations and test authentication, pairing, revocation, replay, draft protection, unsafe retry, origin and permission boundaries before each release.
 
 ## Repository and CI security
 

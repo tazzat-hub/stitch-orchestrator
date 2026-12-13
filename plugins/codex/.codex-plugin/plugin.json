@@ -1,6 +1,6 @@
 {
   "name": "stitch-orchestrator",
-  "version": "0.1.0-alpha.2",
+  "version": "0.1.0",
   "description": "Browser-backed Streamable HTTP MCP bridge and orchestration-only skills for Google Stitch.",
   "author": {
     "name": "Tazzat Lab",

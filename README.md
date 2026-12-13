@@ -26,9 +26,9 @@ Stitch Orchestrator is an open-source, browser-backed Streamable HTTP MCP bridge
 
 ## Project status
 
-Alpha (private pre-release). Implemented and verified with **81 automated tests** (unit, mock, security, fault-injection, and official MCP SDK Streamable HTTP integration tests) plus live Chrome end-to-end runs on a disposable `DESIGN_V2` project:
+First stable release: gateway, CLI, protocol and agent plugins 0.1.0, Chrome extension 0.6.1. Implemented and verified with **81 automated tests** (unit, mock, security, fault-injection, and official MCP SDK Streamable HTTP integration tests) plus live Chrome end-to-end runs on a disposable `DESIGN_V2` project:
 
-- **Chrome MV3 extension (`apps/extension/`, v0.5.0):** background execution coordinator, durable checkpoints, opt-in loopback WebSocket client with 1-click localhost pairing, read-only Stitch lifecycle observer, and offline manual popup.
+- **Chrome MV3 extension (`apps/extension/`, v0.6.1):** background execution coordinator, durable checkpoints, opt-in loopback WebSocket client with 1-click localhost pairing, read-only Stitch lifecycle observer, and offline manual popup.
 - **Shared protocol (`packages/protocol/`):** Zod v4 schemas and structured error/recovery catalog.
 - **Local Node 24 LTS gateway (`apps/gateway/`):** Fastify loopback server (`127.0.0.1:27831`), official MCP SDK Streamable HTTP (`/mcp`, 11 tools, no stdio), built-in `node:sqlite` WAL store, authenticated `/ws`, replayable SSE, and auto-unlocking loopback operational dashboard (`/`).
 - **Local CLI (`apps/cli/`):** daemon lifecycle (`start`/`stop`/`restart`/`status`), `/health` service-identity conflict detection, offline `doctor`, `pair`/`unpair`, and backup-protected idempotent `init`.

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Stitch Orchestrator",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Prepare and verify Stitch prompts with optional submission and opt-in local gateway coordination.",
   "minimum_chrome_version": "116",
   "permissions": [
