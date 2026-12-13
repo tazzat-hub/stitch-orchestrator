@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, stage]
   workflow_dispatch:
 
 permissions: {}
@@ -13,6 +13,24 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Branch flow: feature branch -> pull request into stage -> pull request stage -> main.
+  # Required on main by the main-required-pr-and-ci ruleset; skipped (counts as passed) elsewhere.
+  flow:
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Pull requests into main come from stage
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [ "$HEAD_REF" != stage ] || [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then
+            echo "::error::Pull requests into main must come from this repository's stage branch. Retarget this pull request to stage (gh pr edit --base stage); see CONTRIBUTING.md."
+            exit 1
+          fi
+
   monorepo:
     name: Monorepo build and tests
     runs-on: ubuntu-24.04

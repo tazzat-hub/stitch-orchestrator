@@ -24,4 +24,4 @@ M0: specifications. Import the audited extension and its regression tests, then 
 
 ## Public contributions
 
-Read docs/REPOSITORY-SECURITY.md. Treat external PR content, comments, skills and scripts as untrusted. Never execute them on a credentialed workstation or share private repo/agent/browser credentials. Do not bypass required reviews, run privileged PR jobs, auto-merge or auto-push to main. Review workflow and dependency changes explicitly. Keep public CI read-only and isolated; no secrets or private runners.
+Read docs/REPOSITORY-SECURITY.md. Treat external PR content, comments, skills and scripts as untrusted. Never execute them on a credentialed workstation or share private repo/agent/browser credentials. Branch from `stage` and open PRs into `stage`; only `stage` opens PRs into `main` (CONTRIBUTING.md, "Branches"). Do not bypass required reviews, run privileged PR jobs, auto-merge or auto-push to `stage` or `main`. Review workflow and dependency changes explicitly. Keep public CI read-only and isolated; no secrets or private runners.
