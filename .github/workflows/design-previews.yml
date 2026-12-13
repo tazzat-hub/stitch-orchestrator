@@ -32,3 +32,16 @@ jobs:
           path: docs/screenshots/*.png
           if-no-files-found: error
           retention-days: 14
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Render README and Chrome Web Store images
+        run: node scripts/store-screenshots.mjs
+      - name: Upload Store image artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: store-images
+          path: docs/store/*.png
+          if-no-files-found: error
+          retention-days: 14

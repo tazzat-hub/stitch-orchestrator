@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>P2 Marquee · Stitch Orchestrator</title>
+<link rel="stylesheet" href="store.css">
+</head>
+<body>
+<main class="frame frame-marquee">
+  <div class="glow" style="right:-128px; bottom:-128px; width:560px; height:560px"></div>
+
+  <section class="abs stack" style="left:72px; top:56px; width:680px; gap:16px">
+    <div data-slot="brand" class="brand" style="margin-bottom:4px">
+      <img src="../../apps/extension/icons/logo.svg" width="32" height="32" alt="">
+      <span class="brand-name">Stitch Orchestrator</span>
+      <span class="version-chip" data-version>v0.0.0</span>
+    </div>
+    <h1 data-slot="headline" class="display-md">Prompts with exact screen references.</h1>
+    <p data-slot="subhead" class="subhead-md" style="max-width:600px">Prepare a Stitch prompt, turn screen references into native chips, and check the draft before you send.</p>
+    <div data-slot="chips" class="chips">
+      <span class="chip">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#A69AF5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Prepare only by default
+      </span>
+      <span class="chip accent">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#A69AF5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 12l2 2 4-4"/></svg>
+        Exact references
+      </span>
+      <span class="chip">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#A69AF5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
+        Optional agent gateway
+      </span>
+    </div>
+  </section>
+
+  <p data-slot="footnote" class="abs footnote" style="left:72px; bottom:24px">An independent companion for Google Stitch</p>
+
+  <!-- The card bleeds past the bottom edge by design (Stitch export 0014). -->
+  <aside data-slot="panel" class="abs panel-card conic-border" style="left:900px; top:64px; width:360px; height:640px">
+    <div class="shot" data-demo="extension" data-scenario="prepared"></div>
+  </aside>
+</main>
+</body>
+</html>

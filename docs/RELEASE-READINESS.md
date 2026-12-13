@@ -44,6 +44,8 @@ Before making the repository public, replace broad personal `gh` credentials in 
 
 ### B. Capture and commit 5 sanitized live screenshots for `README.md`
 
+The README hero and Store images are now generated from the Pages demos with sample data (`pnpm store:screenshots`, see [Chrome Web Store images](CHROME-WEB-STORE.md#images)). Live captures on Stitch remain open as evidence of the real Stitch integration.
+
 Capture the running v0.5.0 extension popup (`460×760`) on a disposable Stitch project containing only generic demo titles (`Demo Workspace`, `0001 Overview`, `0002 Settings`), review every visible tab title, project ID, prompt, and diagnostic line, and commit via a reviewed PR under `docs/screenshots/`:
 
 1. `docs/screenshots/idle.png` — Popup open, demo project selected, empty prompt, `Auto-submit` off, `Gateway connected` pill visible.
