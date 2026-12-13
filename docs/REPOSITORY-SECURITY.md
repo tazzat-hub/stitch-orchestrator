@@ -21,7 +21,18 @@ Repository files do not enforce these settings. Apply and verify them in GitHub.
 
 ### Branch rules
 
-Use repository rulesets and preserve inherited org no-delete/no-force-push and version-tag protections. Set default branch main; require PRs, code-owner review, one approval, dismiss stale approvals and resolve discussions. CODEOWNERS assigns the maintainer. The PR author cannot approve their own PR, including agents operating under the same GitHub account. Use separate maintainer-only update restriction and PR-only review bypass for a dedicated maintainer team if necessary; keep required CI in a separate no-bypass ruleset. Do not grant workflow actors bypass. Require the Gitleaks check after its exact check name is confirmed on a successful run; add runtime and security checks as implemented. Restrict repository write/admin roles and deploy keys; verify org base permissions. Disable auto-merge. Confirm signed commit compatibility before enabling enforcement.
+The rulesets are kept as JSON in [`.github/rulesets/`](../.github/rulesets/) and applied with `gh api repos/tazzat-hub/stitch-orchestrator/rulesets --input <file>` (or `-X PUT .../rulesets/<id>` to update one).
+
+| Ruleset | Effect |
+| --- | --- |
+| `main-required-pr-and-ci` | `main` changes only by merge-commit pull request after `flow` and the four CI checks pass. `flow` fails any pull request into `main` that isn't from this repository's `stage`. No bypass. |
+| `main-maintainer-review` | Code-owner approval, and only admins can merge into `main` (restrict updates). Admins bypass both, inside a pull request only. |
+| `stage-required-pr-and-ci` | `stage` changes only by squash pull request after the four CI checks pass; no force-push or deletion. No bypass. |
+| `stage-maintainer-review` | Code-owner approval for every pull request into `stage`. Admins bypass it inside a pull request. |
+| `release-branch-no-force-push-no-delete` | `main` can't be force-pushed or deleted. |
+| `version-tags-admin-only` | Only admins create, move or delete `v*` tags. |
+
+Status checks are not strict: each `stage` → `main` merge commit exists only on `main`, so a strict policy would block every later promotion. The PR author cannot approve their own PR, including agents operating under the same GitHub account; that is why admins have a PR-only bypass for the review rules, while the CI rulesets have none. Keep default branch `main`. Do not grant workflow actors bypass. Require the Gitleaks check after its exact check name is confirmed on a successful run; add runtime and security checks as implemented. Restrict repository write/admin roles and deploy keys; verify org base permissions. Disable auto-merge. Confirm signed commit compatibility before enabling enforcement.
 
 ### Actions and credentials
 
