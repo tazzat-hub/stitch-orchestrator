@@ -1,6 +1,6 @@
 {
   "name": "@stitch-orchestrator/extension",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": true,
   "description": "Chrome MV3 extension for preparing and verifying Stitch prompts with native mentions.",
   "license": "Apache-2.0",
