@@ -28,7 +28,7 @@ The rulesets are kept as JSON in [`.github/rulesets/`](../.github/rulesets/) and
 | `main-required-pr-and-ci` | `main` changes only by merge-commit pull request after `flow` and the four CI checks pass. `flow` fails any pull request into `main` that isn't from this repository's `stage`. No bypass. |
 | `main-maintainer-review` | Code-owner approval, and only admins can merge into `main` (restrict updates). Admins bypass both, inside a pull request only. |
 | `stage-required-pr-and-ci` | `stage` changes only by squash pull request after the four CI checks pass; no force-push or deletion. No bypass. |
-| `stage-maintainer-review` | Code-owner approval for every pull request into `stage`. Admins bypass it inside a pull request. |
+| `stage-maintainer-review` | Code-owner approval for every pull request into `stage`, and only admins can merge into `stage` (restrict updates). Admins bypass both, inside a pull request only. |
 | `release-branch-no-force-push-no-delete` | `main` can't be force-pushed or deleted. |
 | `version-tags-admin-only` | Only admins create, move or delete `v*` tags. |
 

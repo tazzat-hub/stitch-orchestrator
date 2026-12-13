@@ -10,7 +10,7 @@ feature branch ──PR (squash)──▶ stage ──PR (merge commit)──▶
 
 - Start every branch from `stage` and open the pull request into `stage`. Dependabot does the same.
 - `main` accepts pull requests only from `stage`; the `flow` CI job fails any other. Merge `stage` into `main` with **Create a merge commit**, never squash, so the two branches keep the same history.
-- Every pull request needs the maintainer's approval (code owner). Only admins merge into `main`, create `v*` tags and run Store publishing; GitHub Pages deploys from `main`.
+- Every pull request needs the maintainer's approval (code owner). Only admins merge into `stage` and `main`, create `v*` tags and run Store publishing; GitHub Pages deploys from `main`.
 - The rules live as JSON in [`.github/rulesets/`](.github/rulesets/); see [Repository security](docs/REPOSITORY-SECURITY.md#branch-rules).
 
 ## Reports and pull requests
