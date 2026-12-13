@@ -36,7 +36,7 @@ Gateway durable database: job state, event sequence, idempotency request hash, l
 ## Decisions
 
 - One monorepo, independently distributed extension, gateway/CLI, plugins and standalone skills.
-- HTTP MCP only; default 127.0.0.1:47831. No stdio fallback. If client cannot connect, declare unsupported and document remediation.
+- HTTP MCP only; default 127.0.0.1:27831. No stdio fallback. If client cannot connect, declare unsupported and document remediation.
 - Job acceptance separate from generation; bounded wait plus status/events for agents.
 - Observe events instead of relying on fixed sleeps. Derive selectors from evidence.
 - Dashboard after validated backend contracts, existing dark extension identity retained.

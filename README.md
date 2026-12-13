@@ -30,7 +30,7 @@ Alpha (private pre-release). Implemented and verified with **81 automated tests*
 
 - **Chrome MV3 extension (`apps/extension/`, v0.5.0):** background execution coordinator, durable checkpoints, opt-in loopback WebSocket client with 1-click localhost pairing, read-only Stitch lifecycle observer, and offline manual popup.
 - **Shared protocol (`packages/protocol/`):** Zod v4 schemas and structured error/recovery catalog.
-- **Local Node 24 LTS gateway (`apps/gateway/`):** Fastify loopback server (`127.0.0.1:47831`), official MCP SDK Streamable HTTP (`/mcp`, 11 tools, no stdio), built-in `node:sqlite` WAL store, authenticated `/ws`, replayable SSE, and auto-unlocking loopback operational dashboard (`/`).
+- **Local Node 24 LTS gateway (`apps/gateway/`):** Fastify loopback server (`127.0.0.1:27831`), official MCP SDK Streamable HTTP (`/mcp`, 11 tools, no stdio), built-in `node:sqlite` WAL store, authenticated `/ws`, replayable SSE, and auto-unlocking loopback operational dashboard (`/`).
 - **Local CLI (`apps/cli/`):** daemon lifecycle (`start`/`stop`/`restart`/`status`), `/health` service-identity conflict detection, offline `doctor`, `pair`/`unpair`, and backup-protected idempotent `init`.
 - **Shared skills & thin plugins (`skills/`, `plugins/`):** 4 orchestration-only skills compiled into `plugins/claude-code`, `plugins/antigravity`, and `plugins/codex` with CI drift enforcement.
 - **Supply-chain & release integrity:** `pnpm audit --prod --audit-level=high` (`0` high/critical advisories), CycloneDX 1.5 SBOM + Apache-2.0-compatible license gate (`pnpm sbom`), deterministic extension/plugin ZIP packaging with `SHA256SUMS.txt` (`pnpm package:release`), and standalone daemon RSS/burst/soak checks (`pnpm soak`).
@@ -45,7 +45,7 @@ See the full [Getting Started guide](docs/GETTING-STARTED.md) for npm/source ins
    ```bash
    stitch-orchestrator start          # after npm install -g @stitch-orchestrator/cli (or node apps/cli/dist/bin.js start)
    ```
-2. **Pair the Chrome extension once:** Load the unpacked extension ZIP from GitHub Releases (or `apps/extension/`), open **Local gateway & pairing** in the popup, click **1-click connect (localhost)**, and click **Approve pairing** in the auto-unlocked dashboard (`http://127.0.0.1:47831/`).
+2. **Pair the Chrome extension once:** Load the unpacked extension ZIP from GitHub Releases (or `apps/extension/`), open **Local gateway & pairing** in the popup, click **1-click connect (localhost)**, and click **Approve pairing** in the auto-unlocked dashboard (`http://127.0.0.1:27831/`).
 3. **Connect your coding agents automatically:**
    ```bash
    stitch-orchestrator init           # dry-run preview

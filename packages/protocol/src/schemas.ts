@@ -4,7 +4,7 @@ import type { SideEffectStatus, StructuredError } from './errors.js';
 
 export const PROTOCOL_VERSION = 1 as const;
 export const DEFAULT_GATEWAY_HOST = '127.0.0.1';
-export const DEFAULT_GATEWAY_PORT = 47831;
+export const DEFAULT_GATEWAY_PORT = 27831;
 export const MAX_PROMPT_BYTES = 100 * 1024; // 100 KB per docs/QUALITY.md
 export const PROJECT_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 

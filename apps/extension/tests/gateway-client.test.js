@@ -20,11 +20,11 @@ function fakeWsFactory() {
 }
 
 test('URL policy permits loopback ws:// and any wss://, rejects remote ws://', () => {
-  assert.equal(isAllowedGatewayUrl('ws://127.0.0.1:47831/ws'), true);
-  assert.equal(isAllowedGatewayUrl('ws://localhost:47831/ws'), true);
+  assert.equal(isAllowedGatewayUrl('ws://127.0.0.1:27831/ws'), true);
+  assert.equal(isAllowedGatewayUrl('ws://localhost:27831/ws'), true);
   assert.equal(isAllowedGatewayUrl('wss://bridge.example.test/ws'), true);
-  assert.equal(isAllowedGatewayUrl('ws://192.168.1.50:47831/ws'), false);
-  assert.equal(isAllowedGatewayUrl('http://127.0.0.1:47831/ws'), false);
+  assert.equal(isAllowedGatewayUrl('ws://192.168.1.50:27831/ws'), false);
+  assert.equal(isAllowedGatewayUrl('http://127.0.0.1:27831/ws'), false);
 });
 
 test('remote execution is disabled by default with zero WebSocket connections', async () => {
@@ -61,7 +61,7 @@ test('authenticates via first-frame hello (never in URL), handles commands, and 
   });
 
   await client.configure({
-    gatewayUrl: 'ws://127.0.0.1:47831/ws',
+    gatewayUrl: 'ws://127.0.0.1:27831/ws',
     browserSessionId: 'bs_1',
     token: 'tok_secret_test',
     remoteEnabled: true
@@ -69,7 +69,7 @@ test('authenticates via first-frame hello (never in URL), handles commands, and 
   await new Promise(r => setImmediate(r));
 
   assert.equal(sockets.length, 1);
-  assert.equal(sockets[0].url, 'ws://127.0.0.1:47831/ws'); // Token never in URL!
+  assert.equal(sockets[0].url, 'ws://127.0.0.1:27831/ws'); // Token never in URL!
   assert.equal(sockets[0].sent[0].type, 'hello');
   assert.equal(sockets[0].sent[0].payload.token, 'tok_secret_test');
 
@@ -109,7 +109,7 @@ test('revocation frame clears token and disables remote execution', async () => 
     WebSocketImpl: FakeWS
   });
   await client.configure({
-    gatewayUrl: 'ws://127.0.0.1:47831/ws',
+    gatewayUrl: 'ws://127.0.0.1:27831/ws',
     browserSessionId: 'bs_2',
     token: 'tok_revokable',
     remoteEnabled: true
@@ -139,7 +139,7 @@ test('1-click localhost pairing opens approval tab, polls until approved, and co
             requestId: 'pair_abc123',
             pollToken: 'poll_secret_1',
             expiresAt: Date.now() + 30000,
-            approveUrl: 'http://127.0.0.1:47831/?approve=pair_abc123'
+            approveUrl: 'http://127.0.0.1:27831/?approve=pair_abc123'
           };
         }
       };
@@ -175,13 +175,13 @@ test('1-click localhost pairing opens approval tab, polls until approved, and co
   });
 
   const req = await client.requestOneClickPair({
-    gatewayHttpUrl: 'http://127.0.0.1:47831',
+    gatewayHttpUrl: 'http://127.0.0.1:27831',
     openApprovalTab: async url => { openedTabs.push(url); },
     fetchImpl: fakeFetch,
     pollIntervalMs: 10
   });
   assert.equal(req.requestId, 'pair_abc123');
-  assert.deepEqual(openedTabs, ['http://127.0.0.1:47831/?approve=pair_abc123']);
+  assert.deepEqual(openedTabs, ['http://127.0.0.1:27831/?approve=pair_abc123']);
 
   const done = await req.completion;
   assert.equal(done.ok, true);
@@ -189,11 +189,11 @@ test('1-click localhost pairing opens approval tab, polls until approved, and co
   assert.equal(client.getStatus().paired, true);
   assert.equal(client.getStatus().browserSessionId, 'bs_oneclick');
   assert.equal(sockets.length, 1);
-  assert.equal(sockets[0].url, 'ws://127.0.0.1:47831/ws');
+  assert.equal(sockets[0].url, 'ws://127.0.0.1:27831/ws');
 
   // Reject non-loopback 1-click pairing
   await assert.rejects(
-    () => client.requestOneClickPair({ gatewayHttpUrl: 'https://lan-host.example.test:47831', fetchImpl: fakeFetch }),
+    () => client.requestOneClickPair({ gatewayHttpUrl: 'https://lan-host.example.test:27831', fetchImpl: fakeFetch }),
     /loopback/i
   );
 
@@ -217,7 +217,7 @@ test('duplicate start() or connect() never leaves two competing sockets or a rec
   });
 
   await client.configure({
-    gatewayUrl: 'ws://127.0.0.1:47831/ws',
+    gatewayUrl: 'ws://127.0.0.1:27831/ws',
     browserSessionId: 'bs_dup',
     token: 'tok_dup',
     remoteEnabled: true

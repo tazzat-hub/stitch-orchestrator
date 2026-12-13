@@ -1,6 +1,6 @@
 # Getting started
 
-Set up Stitch Orchestrator in under 3 minutes so Claude Code, Codex, and Antigravity share one local Streamable HTTP MCP gateway (`http://127.0.0.1:47831/mcp`) backed by your authenticated Chrome session.
+Set up Stitch Orchestrator in under 3 minutes so Claude Code, Codex, and Antigravity share one local Streamable HTTP MCP gateway (`http://127.0.0.1:27831/mcp`) backed by your authenticated Chrome session.
 
 ## Prerequisites
 
@@ -28,13 +28,15 @@ pnpm build
 node apps/cli/dist/bin.js start
 ```
 
-This starts one persistent loopback daemon on `http://127.0.0.1:47831`:
+This starts one persistent loopback daemon on `http://127.0.0.1:27831`:
 
-- Streamable HTTP MCP: `http://127.0.0.1:47831/mcp`
-- Authenticated extension WebSocket: `ws://127.0.0.1:47831/ws`
-- Auto-unlocking local dashboard: `http://127.0.0.1:47831/`
+- Streamable HTTP MCP: `http://127.0.0.1:27831/mcp`
+- Authenticated extension WebSocket: `ws://127.0.0.1:27831/ws`
+- Auto-unlocking local dashboard: `http://127.0.0.1:27831/`
 
-If port `47831` is already used by another local app, `stitch-orchestrator` fails closed and tells you to pick another port via `STITCH_ORCHESTRATOR_PORT=47832`.
+If port `27831` is already used by another local app, `stitch-orchestrator` fails closed and tells you to pick another port via `STITCH_ORCHESTRATOR_PORT=27832`. If the system reserves the port, `start` reports the gateway's bind error (`EADDRINUSE` or `EACCES`) and the same fix applies. On Windows, WSL in mirrored networking mode and Hyper-V reserve port ranges that `netsh int ipv4 show excludedportrange` may not list. A custom port also has to go into the extension's **Local gateway URL**.
+
+**Upgrading from 0.6.0:** the default port was `47831`, which WSL mirrored networking can reserve. After upgrading, run `stitch-orchestrator stop`, then `stitch-orchestrator init --apply` (it starts the gateway on `27831` and rewrites the MCP client configs). In the extension, set **Local gateway URL** to `http://127.0.0.1:27831` and pair again. To keep the old port, set `STITCH_ORCHESTRATOR_PORT=47831` instead.
 
 ## Step 2: Install and pair the Chrome extension (once per Chrome profile)
 
@@ -45,7 +47,7 @@ If port `47831` is already used by another local app, `stitch-orchestrator` fail
 2. Unzip the archive, open `chrome://extensions`, enable **Developer mode**, and click **Load unpacked** on the extracted folder.
 3. Open (or reload) a Stitch project tab at `https://stitch.google.com/projects/<projectId>`.
 4. Click the **Stitch Orchestrator** toolbar icon, expand **Local gateway & pairing**, and click **1-click connect (localhost)**.
-5. Chrome automatically opens the local dashboard (`http://127.0.0.1:47831/?approve=pair_...`). Click **Approve pairing** once.
+5. Chrome automatically opens the local dashboard (`http://127.0.0.1:27831/?approve=pair_...`). Click **Approve pairing** once.
 
 Within ~1.5 seconds the extension connects and stays paired across Chrome and gateway restarts. You can close the extension popup — agents run through the MV3 background coordinator and never require the popup or dashboard to remain open.
 
@@ -62,7 +64,7 @@ stitch-orchestrator init
 stitch-orchestrator init --apply
 ```
 
-`init --apply` starts the gateway if needed and automatically wires `http://127.0.0.1:47831/mcp` plus your local loopback bearer token into `~/.claude.json`, `~/.codex/config.toml`, and `~/.gemini/config/mcp_config.json` (pass `--client <claude-code|codex|antigravity>` to target one client, or `--use-env-var` to reference `${STITCH_ORCHESTRATOR_TOKEN}` instead).
+`init --apply` starts the gateway if needed and automatically wires `http://127.0.0.1:27831/mcp` plus your local loopback bearer token into `~/.claude.json`, `~/.codex/config.toml`, and `~/.gemini/config/mcp_config.json` (pass `--client <claude-code|codex|antigravity>` to target one client, or `--use-env-var` to reference `${STITCH_ORCHESTRATOR_TOKEN}` instead).
 
 ### Option B — Install orchestration skills & plugins from Marketplace (no ZIP downloads)
 
