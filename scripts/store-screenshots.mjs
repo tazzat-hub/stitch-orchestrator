@@ -77,7 +77,7 @@ async function requireRoboto(page, where) {
   if (!loaded) throw new Error('Roboto did not load in ' + where);
 }
 
-async function captureDemo(browser, fontCss, { demo, scenario, width, height, scrollTo }) {
+async function captureDemo(browser, fontCss, { demo, scenario, width, height, scrollTo, scrollTop }) {
   const page = await browser.newPage({
     viewport: { width, height }, deviceScaleFactor: 2, reducedMotion: 'reduce', bypassCSP: true,
     locale: 'en-US', timezoneId: 'UTC'
@@ -99,18 +99,21 @@ async function captureDemo(browser, fontCss, { demo, scenario, width, height, sc
     const selected = await page.evaluate(() => new URLSearchParams(location.search).get('scenario'));
     if (selected !== scenario) throw new Error('Unknown ' + demo + ' scenario: ' + scenario);
     await settle(page);
-    // `data-scroll-to` scrolls the panel, as a user would, until that element
-    // sits at the bottom of the slot.
-    await page.evaluate(selector => {
+    // Scroll the panel as a user would: `data-scroll-top` puts that element at the
+    // top of the slot (so panels side by side line up), `data-scroll-to` puts that
+    // element at the bottom.
+    await page.evaluate(({ toBottom, toTop }) => {
       document.activeElement?.blur();
-      let top = 0;
-      if (selector) {
+      const find = selector => {
         const target = document.querySelector(selector);
         if (!target || !target.getClientRects().length) throw new Error('Nothing visible matches ' + selector);
-        top = Math.max(0, window.scrollY + target.getBoundingClientRect().bottom - window.innerHeight + 6);
-      }
+        return target.getBoundingClientRect();
+      };
+      let top = 0;
+      if (toTop) top = Math.max(0, window.scrollY + find(toTop).top - 12);
+      else if (toBottom) top = Math.max(0, window.scrollY + find(toBottom).bottom - window.innerHeight + 6);
       window.scrollTo(0, top);
-    }, scrollTo || null);
+    }, { toBottom: scrollTo || null, toTop: scrollTop || null });
     await page.evaluate(async () => {
       await document.fonts.ready;
       await Promise.all([...document.images].map(image => image.decode().catch(() => {})));
@@ -137,6 +140,7 @@ async function render(browser, fontCss, version, image) {
       demo: element.dataset.demo,
       scenario: element.dataset.scenario,
       scrollTo: element.dataset.scrollTo,
+      scrollTop: element.dataset.scrollTop,
       width: element.clientWidth,
       height: element.clientHeight
     })));
