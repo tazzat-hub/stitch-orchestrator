@@ -11,7 +11,7 @@ Set up Stitch Orchestrator in under 3 minutes so Claude Code, Codex, and Antigra
 
 ## Step 1: Install the CLI and start the shared local gateway
 
-**Once published to npm (public alpha):**
+**From npm:**
 
 ```bash
 npm install -g @stitch-orchestrator/cli

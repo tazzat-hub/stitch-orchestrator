@@ -19,8 +19,8 @@ Run the clean-install and upgrade tests outside the checkout, using a fresh Chro
 
 | Channel | Clean install | Upgrade and smoke test |
 | --- | --- | --- |
-| GitHub Releases | Download the extension ZIP and `SHA256SUMS.txt` from the release, verify the ZIP, extract it and use **Load unpacked**. | Upgrade from the previous release ZIP. Verify the displayed version, project selection, prompt preparation with Auto-submit off, and pairing with the released gateway. The repo is private during the alpha, so testers need access to its release assets. |
-| npm | Install the exact version from the public registry with `npm install -g @stitch-orchestrator/cli@0.1.0-alpha.2`. | Start the gateway, check `stitch-orchestrator doctor`, and verify preparation from a paired extension. Upgrade from the previous published CLI using the documented registry command. |
+| GitHub Releases | Download the extension ZIP and `SHA256SUMS.txt` from the release, verify the ZIP, extract it and use **Load unpacked**. | Upgrade from the previous release ZIP. Verify the displayed version, project selection, prompt preparation with Auto-submit off, and pairing with the released gateway. |
+| npm | Install the exact version from the public registry with `npm install -g @stitch-orchestrator/cli@0.1.0`. | Start the gateway, check `stitch-orchestrator doctor`, and verify preparation from a paired extension. Upgrade from the previous published CLI using the documented registry command. |
 | Agent plugins | Install the Claude Code, Codex and Antigravity adapters from the documented release ZIP or marketplace path. | In each fresh client, verify the shared skills load, the official Stitch MCP config is preserved, and the installed adapter can make a prepare-only request through the released gateway. |
 | Chrome Web Store | Install the approved listing with **Add to Chrome** in a fresh profile. | If a prior store build exists, let Chrome upgrade the same store item and check the installed version, permissions and preserved settings. Repeat the standalone preparation and gateway pairing checks using the store-installed extension. |
 

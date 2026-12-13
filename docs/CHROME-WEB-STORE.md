@@ -2,7 +2,7 @@
 
 ## Store listing
 
-- **Package** `stitch-orchestrator-extension-0.6.0.zip` from release `v0.1.0-alpha.2`.
+- **Package** `stitch-orchestrator-extension-0.6.0.zip` from release `v0.1.0-alpha.2` (first submission). The next update is `stitch-orchestrator-extension-0.6.1.zip` from release `v0.1.0`.
 - **Name** Stitch Orchestrator.
 - **Short description** Use the uploaded manifest description. “Prepare and verify Stitch prompts with optional submission and opt-in local gateway coordination.”
 - **Category** Workflow & Planning. [Store categories](https://developer.chrome.com/docs/webstore/best-practices#choose-your-extensions-category-well)

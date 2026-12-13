@@ -1,6 +1,6 @@
 {
   "name": "@stitch-orchestrator/gateway",
-  "version": "0.1.0-alpha.2",
+  "version": "0.1.0",
   "private": false,
   "type": "module",
   "description": "Shared local Streamable HTTP MCP gateway and operational dashboard for Stitch Orchestrator.",
