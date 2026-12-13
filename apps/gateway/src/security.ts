@@ -15,7 +15,7 @@ const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 export function isLoopbackHostHeader(hostHeader: string | undefined, allowLan = false): boolean {
   if (!hostHeader) return false;
   if (allowLan) return true;
-  // Strip optional port (handles IPv6 [::1]:47831 too)
+  // Strip optional port (handles IPv6 [::1]:27831 too)
   const hostname = hostHeader.startsWith('[')
     ? hostHeader.slice(0, hostHeader.indexOf(']') + 1)
     : hostHeader.split(':')[0] || '';

@@ -19,7 +19,7 @@ Removing authentication entirely is not safe even on loopback, because any websi
 ### Explicit `/health` service identity and port conflict handling
 
 - `GET /health` always returns `service: "stitch-orchestrator"`.
-- The default port remains `47831` (an unassigned high port in the IANA user/registered range `1024–49151`, avoiding common developer ports and well-known services) and remains overridable via `STITCH_ORCHESTRATOR_PORT`.
+- The default port remains `47831` (an unassigned high port in the IANA user/registered range `1024–49151`, avoiding common developer ports and well-known services) and remains overridable via `STITCH_ORCHESTRATOR_PORT`. *Amended 2026-12-14: the default is now `27831`; see "Amendment: default port" below.*
 - CLI `start` and `doctor` verify `health.service === "stitch-orchestrator"`. If another service responds on the configured port, the CLI fails closed and directs the user to set `STITCH_ORCHESTRATOR_PORT=<free port>`.
 
 ### Automatic loopback dashboard session (Bearer-free UI on localhost)
@@ -48,3 +48,7 @@ Removing authentication entirely is not safe even on loopback, because any websi
 - **Websites / cross-site scripts:** Blocked from reading or mutating gateway endpoints by `Host`, `Origin`, `SameSite=Strict`, `Sec-Fetch-Site`, `X-Stitch-CSRF`, and `X-Frame-Options: DENY`.
 - **Unrelated Chrome extensions:** Cannot approve their own pairing request (approval endpoints are excluded from extension CORS and require the same-origin dashboard session + CSRF token) and cannot read another extension's token without its per-request `pollToken`.
 - **Single-user convenience:** Opening the dashboard requires zero manual token copying on localhost; pairing the Chrome extension requires two clicks once per browser profile, and stays connected across restarts.
+
+## Amendment: default port (2026-12-14)
+
+The default port moved from `47831` to `27831` ([issue #22](https://github.com/tazzat-hub/stitch-orchestrator/issues/22)). On Windows, WSL in mirrored networking mode reserves the Linux ephemeral port range for itself while WSL runs (`44620–48715` on the affected machine), and Hyper-V/WinNAT reserve blocks from the Windows dynamic range (`49152–65535`). Those reservations do not always appear in `netsh int ipv4 show excludedportrange`, so `47831` looked free but could not be bound. `27831` is below both the Linux default ephemeral range (`32768–60999`) and the Windows dynamic range, and is unassigned in the IANA registry. `STITCH_ORCHESTRATOR_PORT` still overrides it, and `start` now reports the gateway's bind error instead of a generic health timeout.

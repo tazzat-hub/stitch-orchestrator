@@ -7,6 +7,7 @@ import {
 } from '@stitch-orchestrator/protocol';
 import { GATEWAY_SERVICE_ID, resolveAppPaths, type AppPaths } from '@stitch-orchestrator/gateway';
 import { detectAllClients, type ClientDetection } from './client-config.js';
+import { bindFailureMessage, findStartFailure, readLog } from './gateway-log.js';
 import { CLI_VERSION, checkForUpdates, type UpdateCheckResult } from './update.js';
 
 export interface RuntimeStateFile {
@@ -111,7 +112,7 @@ export async function runDoctor(opts: {
           'GATEWAY_UNAVAILABLE',
           `Port at ${url} is occupied by another service (expected service '${GATEWAY_SERVICE_ID}').`
         );
-        nextActions.push('Set STITCH_ORCHESTRATOR_PORT=<free port> (for example 47832) and restart the gateway.');
+        nextActions.push(`Set STITCH_ORCHESTRATOR_PORT=<free port> (for example ${DEFAULT_GATEWAY_PORT + 1}) and restart the gateway.`);
       }
     } else {
       gwError = createStructuredError('GATEWAY_UNAVAILABLE', `Gateway health endpoint returned HTTP ${healthRes.status}.`);
@@ -121,7 +122,14 @@ export async function runDoctor(opts: {
       'GATEWAY_UNAVAILABLE',
       `Local gateway at ${url} is unreachable. Start it with 'stitch-orchestrator start'.`
     );
-    nextActions.push('Run `stitch-orchestrator start` to launch the shared local HTTP gateway.');
+    // If the last start failed to bind, say why; starting again would fail the same way.
+    const failure = findStartFailure(readLog(paths.logPath));
+    if (failure?.code) {
+      const at = failure.line.match(/(\[[0-9a-fA-F:]+\]|[0-9a-zA-Z.-]+):(\d+)\s*$/);
+      nextActions.push(bindFailureMessage(failure.code, at ? at[1]!.replace(/^\[|\]$/g, '') : envHost, at ? Number(at[2]) : envPort));
+    } else {
+      nextActions.push('Run `stitch-orchestrator start` to launch the shared local HTTP gateway.');
+    }
   }
 
   if (reachable && token) {

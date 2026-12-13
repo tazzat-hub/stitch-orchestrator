@@ -95,7 +95,7 @@ describe('@stitch-orchestrator/cli (M4)', () => {
     // Dry-run does not write
     const dry = applyHttpMcpRegistration({
       client: 'claude-code',
-      mcpUrl: 'http://127.0.0.1:47831/mcp',
+      mcpUrl: 'http://127.0.0.1:27831/mcp',
       dryRun: true,
       homeDir: home
     });
@@ -106,7 +106,7 @@ describe('@stitch-orchestrator/cli (M4)', () => {
     // Apply writes backup and preserves StitchMCP untouched!
     const appliedClaude = applyHttpMcpRegistration({
       client: 'claude-code',
-      mcpUrl: 'http://127.0.0.1:47831/mcp',
+      mcpUrl: 'http://127.0.0.1:27831/mcp',
       dryRun: false,
       homeDir: home
     });
@@ -115,12 +115,12 @@ describe('@stitch-orchestrator/cli (M4)', () => {
     const updatedClaude = JSON.parse(readFileSync(claudePath, 'utf8'));
     expect(updatedClaude.mcpServers.StitchMCP.headers['X-Goog-Api-Key']).toBe('KEEP_EXISTING_KEY');
     expect(updatedClaude.mcpServers['stitch-orchestrator'].type).toBe('http');
-    expect(updatedClaude.mcpServers['stitch-orchestrator'].url).toBe('http://127.0.0.1:47831/mcp');
+    expect(updatedClaude.mcpServers['stitch-orchestrator'].url).toBe('http://127.0.0.1:27831/mcp');
 
     // Second apply is idempotent (unchanged, no duplicate)
     const secondClaude = applyHttpMcpRegistration({
       client: 'claude-code',
-      mcpUrl: 'http://127.0.0.1:47831/mcp',
+      mcpUrl: 'http://127.0.0.1:27831/mcp',
       dryRun: false,
       homeDir: home
     });
@@ -129,7 +129,7 @@ describe('@stitch-orchestrator/cli (M4)', () => {
     // Codex TOML apply preserves official [mcp_servers.stitch]
     applyHttpMcpRegistration({
       client: 'codex',
-      mcpUrl: 'http://127.0.0.1:47831/mcp',
+      mcpUrl: 'http://127.0.0.1:27831/mcp',
       dryRun: false,
       homeDir: home
     });

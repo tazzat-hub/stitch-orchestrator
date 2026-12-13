@@ -841,12 +841,12 @@ if(hasCoordinator){
     try{const res=await callCoordinator('gatewayConfigure',{payload:{remoteEnabled:$('remoteEnabled').checked}});renderGateway(res?.gateway);}catch(e){status(e.message,'error');}
   });
   $('oneClickPair')?.addEventListener?.('click',async()=>{
-    const gatewayHttpUrl=$('gatewayUrl')?.value?.trim()||'http://127.0.0.1:47831';
+    const gatewayHttpUrl=$('gatewayUrl')?.value?.trim()||'http://127.0.0.1:27831';
     try{const res=await callCoordinator('gatewayOneClickPair',{payload:{gatewayHttpUrl,enableRemote:true}});if(!res?.ok)throw Error(res?.error?.message||'1-click pairing failed.');if(res.gateway)renderGateway(res.gateway);status('Opened local dashboard — click Approve pairing once to connect.','busy');}catch(e){status('1-click pairing failed: '+e.message,'error');}
   });
   $('pairGateway')?.addEventListener?.('click',async()=>{
     const code=$('pairingCode')?.value?.trim();
-    const gatewayHttpUrl=$('gatewayUrl')?.value?.trim()||'http://127.0.0.1:47831';
+    const gatewayHttpUrl=$('gatewayUrl')?.value?.trim()||'http://127.0.0.1:27831';
     if(!code){status('Enter the one-time pairing code from the CLI or dashboard.','warning');return;}
     try{const res=await callCoordinator('gatewayPair',{payload:{gatewayHttpUrl,pairingCode:code,enableRemote:true}});if(!res?.ok)throw Error(res?.error?.message||'Pairing failed.');$('pairingCode').value='';renderGateway(res.gateway);status('Paired with local gateway.','success');}catch(e){status('Pairing failed: '+e.message,'error');}
   });

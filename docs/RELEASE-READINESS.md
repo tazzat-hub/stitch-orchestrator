@@ -56,7 +56,7 @@ Capture the running v0.5.0 extension popup (`460×760`) on a disposable Stitch p
 3. `docs/screenshots/preparing.png` — Mid-run progress bar and active/verified activity rows.
 4. `docs/screenshots/prepared.png` — Completed preparation (`Auto-submit` off), verified native mentions, static completion border.
 5. `docs/screenshots/recovery.png` — Controlled missing-reference error (`@9999` in strict mode) showing stopped state and **Clear & retry** recovery panel.
-6. *(Optional)* `docs/screenshots/dashboard.png` — Auto-unlocked local dashboard (`http://127.0.0.1:47831/`) with sanitized demo project IDs.
+6. *(Optional)* `docs/screenshots/dashboard.png` — Auto-unlocked local dashboard (`http://127.0.0.1:27831/`) with sanitized demo project IDs.
 
 ### C. Enable public-only GitHub security controls immediately after visibility flip
 

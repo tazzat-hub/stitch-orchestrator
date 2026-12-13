@@ -13,7 +13,7 @@ node apps/cli/dist/bin.js unpair
 node apps/cli/dist/bin.js jobs
 node apps/cli/dist/bin.js locks
 node apps/cli/dist/bin.js init          # dry-run preview
-node apps/cli/dist/bin.js init --apply  # backup + register http://127.0.0.1:47831/mcp
+node apps/cli/dist/bin.js init --apply  # backup + register http://127.0.0.1:27831/mcp
 node apps/cli/dist/bin.js update        # check npm for newer CLI/gateway version
 node apps/cli/dist/bin.js update --apply # install latest npm CLI and restart local gateway
 node apps/cli/dist/bin.js stop
