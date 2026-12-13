@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>T4 Output showcase · Stitch Orchestrator Store screenshot 4</title>
+<link rel="stylesheet" href="store.css">
+</head>
+<body>
+<main class="frame frame-screenshot">
+  <div class="glow" style="right:-128px; top:-128px; width:600px; height:600px"></div>
+
+  <section class="abs stack" style="left:72px; top:128px; width:368px; gap:24px">
+    <span data-slot="eyebrow" class="eyebrow">The gateway</span>
+    <h1 data-slot="headline" class="display-md">See every job your agents run.</h1>
+    <p data-slot="subhead" class="subhead-md">A local dashboard shows prepared prompts, sends and recoveries, with nothing leaving your machine.</p>
+    <ul data-slot="bullets" class="bullets">
+      <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>Local only</li>
+      <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>Project locks</li>
+      <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>Recovery details</li>
+    </ul>
+  </section>
+
+  <section data-slot="output" class="abs window" style="left:480px; top:80px; width:760px; height:640px">
+    <div class="titlebar">
+      <div class="dots"><span></span><span></span><span></span></div>
+      <span class="titlebar-label">127.0.0.1:47831</span>
+      <div style="width:48px"></div>
+    </div>
+    <div class="shot" data-demo="dashboard" data-scenario="recovery"></div>
+  </section>
+
+  <!-- Job states as the dashboard names them; the row straddles the window's bottom edge. -->
+  <div data-slot="files" class="abs status-pills" style="left:456px; top:700px">
+    <span class="status info">prepared</span>
+    <span class="status ok">completed</span>
+    <span class="status warn">submission uncertain</span>
+  </div>
+
+  <p data-slot="footnote" class="abs footnote" style="left:72px; bottom:32px">An independent companion for Google Stitch</p>
+</main>
+</body>
+</html>

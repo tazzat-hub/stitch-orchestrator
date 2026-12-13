@@ -16,7 +16,8 @@
     "soak": "pnpm --filter @stitch-orchestrator/gateway soak",
     "sbom": "node scripts/generate-sbom.mjs",
     "package:release": "node scripts/generate-sbom.mjs && node scripts/package-extension.mjs",
-    "plugins:build": "node scripts/generate-plugins.mjs"
+    "plugins:build": "node scripts/generate-plugins.mjs",
+    "store:screenshots": "node scripts/store-screenshots.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

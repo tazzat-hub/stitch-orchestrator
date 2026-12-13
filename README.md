@@ -8,6 +8,20 @@
 [![Secret scan](https://github.com/tazzat-hub/stitch-orchestrator/actions/workflows/gitleaks.yml/badge.svg?branch=main)](https://github.com/tazzat-hub/stitch-orchestrator/actions/workflows/gitleaks.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
+![Stitch Orchestrator side panel with a prepared prompt and verified screen references](docs/store/screenshot-1.png)
+
+<details>
+<summary>More screenshots</summary>
+
+| | |
+| --- | --- |
+| ![Side panel docked next to a Stitch project](docs/store/screenshot-2.png) | ![What the extension checks before you send](docs/store/screenshot-3.png) |
+| ![Local gateway dashboard](docs/store/screenshot-4.png) | ![Prepared, held for review and stopped states](docs/store/screenshot-5.png) |
+
+</details>
+
+Try the [interactive demo](https://tazzat-hub.github.io/stitch-orchestrator/) built from the extension and dashboard sources.
+
 Stitch Orchestrator is an open-source, browser-backed Streamable HTTP MCP bridge for Google Stitch. It lets Claude Code, Codex, and Antigravity prepare, submit, and monitor Stitch prompts through Chrome when the official Stitch MCP cannot generate or edit `DESIGN_V2` screens. The project complements the official Stitch MCP and does not teach UI design.
 
 ## Project status
@@ -62,7 +76,7 @@ flowchart TD
 
 ## Development
 
-The GitHub Pages workflow builds the demos from the current extension and dashboard sources. Run `node scripts/generate-pages-demos.mjs` with Node.js 24+ and serve `site/` with a local static server to preview them. The scenario data lives in `scripts/pages-demo-fixtures.mjs`.
+The GitHub Pages workflow builds the demos from the current extension and dashboard sources. Run `node scripts/generate-pages-demos.mjs` with Node.js 24+ and serve `site/` with a local static server to preview them. The scenario data lives in `scripts/pages-demo-fixtures.mjs`. `pnpm store:screenshots` renders the README and Chrome Web Store images in `docs/store/` from those demos ([how](docs/CHROME-WEB-STORE.md#images)).
 
 - Core docs: [AGENTS.md](AGENTS.md), [architecture](docs/ARCHITECTURE.md), [protocol](docs/PROTOCOL.md), [recovery](docs/RECOVERY.md), [security](SECURITY.md), [quality & performance](docs/QUALITY.md), [distribution](docs/DISTRIBUTION.md), [interfaces](docs/INTERFACES.md).
 - Operational records: [backlog](docs/BACKLOG.md), [preparation](docs/PREPARATION.md), [MCP capabilities](docs/MCP-CAPABILITIES.md), [benchmarks](benchmarks/README.md), [release readiness](docs/RELEASE-READINESS.md), [ADR-0001](docs/adr/0001-baseline-reconciliation-and-scope.md), [ADR-0002](docs/adr/0002-localhost-auto-auth-and-one-click-pairing.md).
