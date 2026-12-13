@@ -10,6 +10,7 @@ What changed and why?
 
 ## Checklist
 
+- [ ] Base branch is `stage` (only `stage` opens pull requests into `main`).
 - [ ] Code, logs and fixtures contain no credentials, private project IDs, personal data or real prompts.
 - [ ] Untrusted PR code has no secrets, write tokens, private repository access or self-hosted runners.
 - [ ] Workflow, dependency, permission and agent-skill changes are listed.
