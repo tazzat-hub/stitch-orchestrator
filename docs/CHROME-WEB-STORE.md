@@ -9,7 +9,33 @@
 - **Language** English.
 - **Website** https://tazzat-hub.github.io/stitch-orchestrator/
 - **Store icon** `apps/extension/icons/icon-128.png`.
-- **Screenshots** Use the released extension on a disposable project with a sample prompt. Show the side panel in prepare-only mode and the verified prompt in Stitch. For an optional gateway screenshot, use sample jobs and hide credentials and private projects. Export at 1280 × 800. [Store image requirements](https://developer.chrome.com/docs/webstore/images)
+- **Screenshots and promo tiles** The generated files in [`docs/store/`](store/); see [Images](#images).
+
+### Images
+
+`pnpm store:screenshots` renders every listing image from the templates in [`store/templates/`](../store/templates/) and the real side panel and dashboard from the [Pages demos](https://tazzat-hub.github.io/stitch-orchestrator/), which use sample projects and prompts only. All files are 24-bit PNG without alpha, as the Store requires. [Store image requirements](https://developer.chrome.com/docs/webstore/images)
+
+| Store slot | File | Size | Shows |
+| --- | --- | --- | --- |
+| Screenshot 1 | `docs/store/screenshot-1.png` | 1280 × 800 | Hero: prepared prompt with verified references |
+| Screenshot 2 | `docs/store/screenshot-2.png` | 1280 × 800 | Side panel docked next to a Stitch project, preparation running |
+| Screenshot 3 | `docs/store/screenshot-3.png` | 1280 × 800 | What it checks before you send |
+| Screenshot 4 | `docs/store/screenshot-4.png` | 1280 × 800 | Optional local gateway dashboard |
+| Screenshot 5 | `docs/store/screenshot-5.png` | 1280 × 800 | Prepared, held for review, stopped |
+| Small promo tile | `docs/store/promo-small.png` | 440 × 280 | Name and tagline |
+| Marquee promo tile | `docs/store/promo-marquee.png` | 1400 × 560 | Headline with the side panel |
+
+Screenshot 1 is also the README hero image. The submitted 0.6.0 listing still uses the earlier manual screenshots; upload these with the next Store update.
+
+To regenerate after a UI, fixture or template change:
+
+```bash
+npm ci --prefix docs/preview-source --ignore-scripts
+docs/preview-source/node_modules/.bin/playwright install chromium
+pnpm store:screenshots
+```
+
+The script builds the demos first, renders offline with the lockfile-pinned Playwright and the vendored Roboto font (`store/fonts/`, SIL Open Font License), takes the version from `apps/extension/manifest.json`, and fails if an image has the wrong size or transparent pixels. If Playwright's browser download is unavailable, set `STORE_CHROMIUM_PATH` to a local Chromium or Chrome executable. Review every PNG before committing it. The manual **Capture extension design previews** workflow also renders them on `main` and uploads them as an artifact.
 
 ### Detailed description
 
