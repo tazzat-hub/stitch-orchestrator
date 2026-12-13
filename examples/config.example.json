@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "gateway": {
     "host": "127.0.0.1",
-    "port": 47831,
+    "port": 27831,
     "transport": "streamable-http",
     "lanEnabled": false
   },

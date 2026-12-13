@@ -5,7 +5,7 @@ description: Coordinate official Stitch MCP and browser-backed execution for Sti
 
 # Orchestration
 
-Coordinate official Stitch MCP with the local Stitch Orchestrator Streamable HTTP MCP gateway (`http://127.0.0.1:47831/mcp`).
+Coordinate official Stitch MCP with the local Stitch Orchestrator Streamable HTTP MCP gateway (`http://127.0.0.1:27831/mcp`).
 
 1. **Select provider before mutation:** inspect `projectType` (`PROJECT_DESIGN` vs `DESIGN_V2`) via official `get_project`. Use official MCP for inventory, `update_project` metadata, `download_file`, and generation where verified to work. Route `DESIGN_V2` generation/editing or `@NNNN` native-mention prompts to Stitch Orchestrator before dispatch. Never switch providers automatically after an ambiguous or timed-out mutation.
 2. **Official long-running calls:** official `generate_screen_from_text`, `edit_screens`, and `generate_variants` calls can take minutes. Never retry them blindly on timeout; poll `get_screen` / `list_screens` instead.

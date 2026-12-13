@@ -21,7 +21,7 @@
   function createGatewayClient({ coordinator, chrome: chromeApi = globalThis.chrome, WebSocketImpl = globalThis.WebSocket, extensionVersion = '0.6.0', onStatusChange = () => {} }) {
     let config = {
       remoteEnabled: false,
-      gatewayUrl: 'ws://127.0.0.1:47831/ws',
+      gatewayUrl: 'ws://127.0.0.1:27831/ws',
       browserSessionId: null,
       token: null,
       pairedAt: null
@@ -342,7 +342,7 @@
       return getStatus();
     }
 
-    async function pairWithCode({ gatewayHttpUrl = 'http://127.0.0.1:47831', pairingCode, enableRemote = true }) {
+    async function pairWithCode({ gatewayHttpUrl = 'http://127.0.0.1:27831', pairingCode, enableRemote = true }) {
       const httpUrl = new URL('/api/v1/pairing/exchange', gatewayHttpUrl);
       const loopback = httpUrl.hostname === '127.0.0.1' || httpUrl.hostname === 'localhost' || httpUrl.hostname === '[::1]';
       if (httpUrl.protocol !== 'https:' && !(httpUrl.protocol === 'http:' && loopback)) {
@@ -368,7 +368,7 @@
     }
 
     async function requestOneClickPair({
-      gatewayHttpUrl = 'http://127.0.0.1:47831',
+      gatewayHttpUrl = 'http://127.0.0.1:27831',
       enableRemote = true,
       openApprovalTab,
       fetchImpl = globalThis.fetch,

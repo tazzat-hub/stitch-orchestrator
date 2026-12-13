@@ -157,7 +157,7 @@ export function dashboardFixture(gatewayVersion, extensionVersion, nodeVersion, 
   const first = '12345678901234567890';
   const second = '12345678901234567891';
   const projectNames = { [first]: 'Example Stitch project', [second]: 'Onboarding exploration' };
-  const gateway = { host: '127.0.0.1', port: 47831, node: nodeVersion, version: gatewayVersion };
+  const gateway = { host: '127.0.0.1', port: 27831, node: nodeVersion, version: gatewayVersion };
   const session = {
     sessionId: 'browser_example', extensionVersion, connectedAt: now - 185000,
     capabilities: ['prepare', 'submit', 'observe']

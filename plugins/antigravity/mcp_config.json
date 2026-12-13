@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "gw": {
-      "url": "http://127.0.0.1:47831/mcp",
+      "url": "http://127.0.0.1:27831/mcp",
       "variables": [
         {
           "name": "STITCH_ORCHESTRATOR_TOKEN",

@@ -1,10 +1,11 @@
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, openSync, readFileSync, unlinkSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, unlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { DEFAULT_GATEWAY_HOST, DEFAULT_GATEWAY_PORT } from '@stitch-orchestrator/protocol';
 import { GATEWAY_SERVICE_ID, resolveAppPaths } from '@stitch-orchestrator/gateway';
 import { applyHttpMcpRegistration, detectAllClients, type SupportedClient } from './client-config.js';
 import { readRuntimeState, runDoctor } from './doctor.js';
+import { bindFailureMessage, findStartFailure, logSize, readLog } from './gateway-log.js';
 
 const require = createRequire(import.meta.url);
 
@@ -36,9 +37,38 @@ function resolveGatewayEndpoint(ctx: CliContext): { url: string; token: string |
   return { url, token };
 }
 
+/**
+ * The address a newly started gateway binds: an explicit URL, else STITCH_ORCHESTRATOR_HOST and
+ * STITCH_ORCHESTRATOR_PORT, else the defaults. Unlike resolveGatewayEndpoint(), it ignores
+ * runtime-state.json, which describes the previous run.
+ */
+function resolveStartTarget(ctx: CliContext): { url: string; host: string; port: number } {
+  if (ctx.gatewayUrl) {
+    const parsed = new URL(ctx.gatewayUrl);
+    const host = parsed.hostname.replace(/^\[|\]$/g, '');
+    const port = Number(parsed.port || (parsed.protocol === 'https:' ? 443 : 80));
+    return { url: ctx.gatewayUrl.replace(/\/+$/, ''), host, port };
+  }
+  const host = process.env.STITCH_ORCHESTRATOR_HOST || DEFAULT_GATEWAY_HOST;
+  const port = Number(process.env.STITCH_ORCHESTRATOR_PORT || DEFAULT_GATEWAY_PORT);
+  return { url: `http://${host.includes(':') ? `[${host}]` : host}:${port}`, host, port };
+}
+
 export async function startGatewayDaemon(ctx: CliContext = {}): Promise<{ ok: boolean; alreadyRunning: boolean; url: string; pid?: number }> {
   const paths = resolveAppPaths(ctx.dataDir);
-  const { url } = resolveGatewayEndpoint(ctx);
+  const { url, host, port } = resolveStartTarget(ctx);
+
+  // A gateway from an earlier run may still be running on another port (the configured port
+  // changed since). Starting a second one would share its database and state file.
+  const previous = readRuntimeState(paths);
+  const previousUrl = previous?.host && previous?.port ? `http://${previous.host.includes(':') ? `[${previous.host}]` : previous.host}:${previous.port}` : null;
+  if (previousUrl && previousUrl !== url && existsSync(paths.pidPath) && (await probeHealth(previousUrl)) === 'stitch-orchestrator') {
+    throw new Error(
+      `A gateway is already running at ${previousUrl}, not at the configured ${url}. ` +
+        `Run \`stitch-orchestrator stop\`, then start again to move it, or set STITCH_ORCHESTRATOR_PORT=${previous!.port} to keep using it.`
+    );
+  }
+
   const probe = await probeHealth(url);
   if (probe === 'stitch-orchestrator') {
     const state = readRuntimeState(paths);
@@ -52,14 +82,22 @@ export async function startGatewayDaemon(ctx: CliContext = {}): Promise<{ ok: bo
 
   mkdirSync(paths.dataDir, { recursive: true });
   const gatewayBin = require.resolve('@stitch-orchestrator/gateway/dist/bin.js');
+  const logStart = logSize(paths.logPath);
   const outFd = openSync(paths.logPath, 'a');
   const child = spawn(process.execPath, [gatewayBin], {
     detached: true,
     stdio: ['ignore', outFd, outFd],
     env: {
       ...process.env,
+      STITCH_ORCHESTRATOR_HOST: host,
+      STITCH_ORCHESTRATOR_PORT: String(port),
       ...(ctx.dataDir ? { STITCH_ORCHESTRATOR_DATA_DIR: ctx.dataDir } : {})
     }
+  });
+  closeSync(outFd);
+  let exitCode: number | null | undefined;
+  child.once('exit', (code, signal) => {
+    exitCode = code ?? (signal ? -1 : null);
   });
   child.unref();
 
@@ -68,6 +106,14 @@ export async function startGatewayDaemon(ctx: CliContext = {}): Promise<{ ok: bo
     if ((await probeHealth(url)) === 'stitch-orchestrator') {
       const state = readRuntimeState(paths);
       return { ok: true, alreadyRunning: false, url, pid: state?.pid ?? child.pid };
+    }
+    if (exitCode !== undefined) {
+      // The gateway exited before it was healthy: report why instead of waiting out the deadline.
+      const failure = findStartFailure(readLog(paths.logPath, logStart));
+      if (failure?.code) throw new Error(`${bindFailureMessage(failure.code, host, port)} Logs: ${paths.logPath}.`);
+      throw new Error(
+        `Gateway exited (code ${exitCode}) before becoming healthy at ${url}${failure?.line ? `: ${failure.line}` : ''}. Check logs at ${paths.logPath}.`
+      );
     }
     await new Promise(r => setTimeout(r, 150));
   }
