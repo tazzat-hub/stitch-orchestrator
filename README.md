@@ -22,7 +22,7 @@
 
 Try the [interactive demo](https://tazzat-hub.github.io/stitch-orchestrator/) built from the extension and dashboard sources.
 
-Stitch Orchestrator is an open-source, browser-backed Streamable HTTP MCP bridge for Google Stitch. It lets Claude Code, Codex, and Antigravity prepare, submit, and monitor Stitch prompts through Chrome when the official Stitch MCP cannot generate or edit `DESIGN_V2` screens. The project complements the official Stitch MCP and does not teach UI design.
+Stitch Orchestrator is an open-source, browser-backed Streamable HTTP MCP bridge for Google Stitch. Its skills route agents to Google's official Stitch CLI (`@google/stitch`) first, which reads, renames, moves, exports and generates on `DESIGN_V2` canvases directly. When the CLI is unavailable, or a step needs the Stitch web UI, Claude Code, Codex, and Antigravity can prepare, submit, and monitor Stitch prompts through Chrome instead. The project complements the official Stitch tools and does not teach UI design.
 
 ## Project status
 
@@ -55,7 +55,8 @@ See the full [Getting Started guide](docs/GETTING-STARTED.md) for npm/source ins
    - **Claude Code:** `/plugin marketplace add tazzat-hub/stitch-orchestrator` -> `/plugin install stitch-orchestrator@tazzat-lab-stitch-orchestrator`
    - **Antigravity:** `agy plugin install https://github.com/tazzat-hub/stitch-orchestrator/tree/main/plugins/antigravity`
    - **Codex:** `npx codex-marketplace add tazzat-hub/stitch-orchestrator --plugins`
-5. **Verify:** Run `stitch-orchestrator doctor` (or `doctor_run` over MCP). Use official Stitch MCP for inventory/metadata/downloads and route unsupported `DESIGN_V2` generation/editing to Stitch Orchestrator before dispatch.
+5. **Set up the official Stitch CLI (recommended):** `npm install -g @google/stitch`, then authenticate in your own terminal with `stitch login` (or `stitch login --api-key <key>`).
+6. **Verify:** Run `stitch-orchestrator doctor` (or `doctor_run` over MCP); it reports the gateway, the browser connection and whether the Stitch CLI is installed and authenticated. Agents use the Stitch CLI for inventory, metadata, downloads and `DESIGN_V2` generation, and the browser path as a fallback.
 
 The extension popup is for manual prompt preparation and local controls. Agents use Streamable HTTP MCP; neither popup nor dashboard needs to be open. Browser-backed execution requires an available authenticated Chrome session, and remote execution is opt-in.
 
@@ -64,13 +65,15 @@ The extension popup is for manual prompt preparation and local controls. Agents 
 ```mermaid
 flowchart TD
   A[Claude Code / Codex / Antigravity] --> S[Shared orchestration skills]
-  S --> O[Official Stitch MCP]
+  S --> L[Official Stitch CLI]
+  S -.->|fallback| O[Official Stitch MCP]
   S -->|Streamable HTTP| G[Local gateway]
   C[CLI / optional dashboard] --> G
   G <-->|Authenticated WebSocket| B[Chrome extension coordinator]
   P[Manual popup] --> B
   B --> T[Authenticated Stitch tab]
-  O --> D[Stitch project]
+  L --> D[Stitch project]
+  O --> D
   T --> D
 ```
 

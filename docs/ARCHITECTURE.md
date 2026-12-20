@@ -6,7 +6,8 @@ This document records product requirements and proposed implementation choices. 
 
 | Component | Responsibility |
 |---|---|
-| Official Stitch MCP | Inventory, assets, metadata, canvas mutations, generation/editing where supported |
+| Official Stitch CLI (`@google/stitch`) | Primary direct path: inventory, assets, canvas node metadata, DESIGN_V2 generation/editing through the Stitch agent |
+| Official Stitch MCP | Fallback: inventory, assets, metadata, classic (`PROJECT_DESIGN`) generation |
 | Shared skills | Initialization, diagnostics, provider selection, coordination and mechanical screen management |
 | Plugins | Client adapters for Claude Code, Codex, Antigravity; no bundled browser extension |
 | Gateway | One local Node.js process for HTTP MCP, REST, durable jobs, locks, events and authenticated browser connections |
@@ -19,7 +20,7 @@ Suggested stack: TypeScript, Node LTS, pnpm workspaces, Fastify, official MCP Ty
 
 ## Provider selection
 
-Discover the installed official tools, project type, account access and supported operations. Use the official MCP when it works. Use the browser for unsupported DESIGN_V2 generation or editing, native conversational context or mentions when necessary. Document exact client/version/project type and observed error; never assume a universal V2 limitation. A documented V2 conversation API may not be available in a particular integration. Re-evaluate on capability changes. Decide provider before mutation; never fallback automatically on an uncertain timeout. Official reads can continue during a job but may be stale.
+Discover the installed official tools, project type, account access and supported operations. Use the official Stitch CLI first (ADR-0003): it covers inventory, metadata, assets and DESIGN_V2 generation, with plain-text `@node_<id>` references. Use the official MCP when the CLI is unavailable, and the browser when neither can perform the step or the user asks for it. Document exact client/version/project type and observed error; never assume a universal V2 limitation. A documented V2 conversation API may not be available in a particular integration. Re-evaluate on capability changes. Decide provider before mutation; never fallback automatically on an uncertain timeout. Official reads can continue during a job but may be stale.
 
 ## Coordination
 

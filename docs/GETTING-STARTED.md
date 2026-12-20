@@ -7,7 +7,7 @@ Set up Stitch Orchestrator in under 3 minutes so Claude Code, Codex, and Antigra
 - **Node.js 24 LTS or newer** (`node -v`, tested on Node 24/26 LTS)
 - **Google Chrome 116+** signed into `https://stitch.google.com`
 - At least one coding agent: **Claude Code**, **Codex**, or **Antigravity**
-- *(Recommended)* Official Google Stitch MCP already configured in your agent for inventory, metadata, and asset retrieval
+- *(Recommended)* Google's official Stitch CLI (`npm install -g @google/stitch`) for inventory, metadata, asset retrieval and `DESIGN_V2` generation (Step 4); the official Stitch MCP is an optional fallback
 
 ## Step 1: Install the CLI and start the shared local gateway
 
@@ -87,7 +87,19 @@ Once the repository is public, install the skills directly from the repository's
 
 *(Fallback plugin ZIPs are also published on GitHub Releases for air-gapped or pinned offline installs.)*
 
-## Step 4: Verify setup and run your first prompt
+## Step 4 (recommended): Install the official Stitch CLI
+
+Agents use Google's official Stitch CLI first for inventory, renames and moves, downloads and `DESIGN_V2` generation; the browser path stays available as a fallback.
+
+```bash
+npm install -g @google/stitch
+stitch login                      # browser sign-in, or: stitch login --api-key <key>
+stitch status --json              # expect "authenticated": true
+```
+
+Run the login in your own terminal; never paste keys into agent chat.
+
+## Step 5: Verify setup and run your first prompt
 
 Run read-only diagnostics:
 
@@ -95,13 +107,14 @@ Run read-only diagnostics:
 stitch-orchestrator doctor
 ```
 
-You should see Node 24+, `Gateway: ONLINE`, `Browsers: 1 connected`, and `Locks: 0 active (0 uncertain)`.
+You should see Node 24+, `Gateway: ONLINE`, `Browsers: 1 connected`, `Locks: 0 active (0 uncertain)`, and `Stitch CLI: v<version>, authenticated (...)`.
 
 Reload your coding agent and test a safe dry-run first:
 
 - *"Check Stitch Orchestrator status with `doctor_run` and `browser_get_status`."*
 - *"Prepare a prompt referencing `@0001` on my Stitch project without submitting."*
-- *"Submit a prompt to create a light-mode variant of `@0001`, wait for completion, and reconcile it with official Stitch MCP `list_screens`."*
+- *"Submit a prompt to create a light-mode variant of `@0001`, wait for completion, and reconcile it with `stitch find nodes`."*
+- *"Using the Stitch CLI, list the screens on my project and rename `@0001` to `0001 Home | Light`."*
 
 ## Updating
 
@@ -118,5 +131,5 @@ stitch-orchestrator update --apply  # installs @stitch-orchestrator/cli@latest a
 
 - **`EDITOR_UNAVAILABLE` right after installing/reloading the extension:** Refresh the already-open Stitch tab once (`Ctrl+R` / `Cmd+R`) so Chrome injects the `document_start` editor bridge.
 - **`DRAFT_CONFLICT`:** The Stitch composer already has unsent text. Inspect it in Stitch or authorize `clearExistingDraft: true`.
-- **`SUBMISSION_UNCERTAIN`:** Connection dropped during Send. Never retry blindly — check Stitch and official `list_screens`, then call `browser_reconcile_job` to close the job and release the project lock.
+- **`SUBMISSION_UNCERTAIN`:** Connection dropped during Send. Never retry blindly — check Stitch and `stitch find nodes` (or official `list_screens`), then call `browser_reconcile_job` to close the job and release the project lock.
 - **Emergency stop:** Click **Kill switch & unpair** in the extension popup or run `stitch-orchestrator unpair` to revoke all browser credentials immediately.

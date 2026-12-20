@@ -75,6 +75,10 @@ async function main(): Promise<void> {
             `Updates:  ${report.updates.cli.updateAvailable ? `UPDATE AVAILABLE (${report.updates.cli.current} -> ${report.updates.cli.latest})` : `up to date (v${report.updates.cli.current})`}`
           );
         }
+        if (report.stitchCli) {
+          const sc = report.stitchCli;
+          console.log(`Stitch CLI: ${sc.installed ? `v${sc.version ?? 'unknown'}, ${sc.authenticated ? `authenticated (${sc.authMethod ?? 'unknown'})` : 'NOT AUTHENTICATED'}` : 'not installed (optional; browser path only)'}`);
+        }
         for (const c of report.clients) {
           console.log(`Client ${c.client}: config=${c.configExists ? 'found' : 'missing'}, official=[${c.officialStitchServers.join(', ')}], orchestrator=[${c.orchestratorServers.join(', ')}]`);
         }
