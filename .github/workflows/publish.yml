@@ -48,11 +48,22 @@ jobs:
           package-manager-cache: false
       - name: Install npm with trusted-publishing dist-tag support
         shell: bash
+        # Node 26 bundles npm 11.19; dist-tags through OIDC need 11.21.0+. The exact tarball is
+        # downloaded and checked against its pinned registry integrity before it is installed.
         env:
           NPM_VERSION: 11.21.3
-        run: |
+          NPM_INTEGRITY: sha512-5Cf+jE+XctbhH/zjOOqXC+ity7eec/Tkk4Ql38tf6w+1htp2wYPHmE4c1R1Es3DY227Ac14+SLrlYJwkBicbTg==
+        run: | # zizmor: ignore[adhoc-packages] exact version, integrity-checked tarball
           set -euo pipefail
-          npm install -g "npm@${NPM_VERSION}" --no-fund --no-audit
+          tarball="$RUNNER_TEMP/npm-${NPM_VERSION}.tgz"
+          curl --fail --silent --show-error --location --retry 2 -o "$tarball" \
+            "https://registry.npmjs.org/npm/-/npm-${NPM_VERSION}.tgz"
+          actual="sha512-$(openssl dgst -sha512 -binary "$tarball" | base64 -w0)"
+          if [ "$actual" != "$NPM_INTEGRITY" ]; then
+            echo "::error::npm ${NPM_VERSION} tarball integrity mismatch"
+            exit 1
+          fi
+          npm install -g "$tarball" --no-fund --no-audit
           test "$(npm --version)" = "${NPM_VERSION}"
       - name: Resolve the release
         id: release
