@@ -11,7 +11,7 @@
       "name": "stitch-orchestrator",
       "source": "./plugins/claude-code",
       "description": "Streamable HTTP MCP configuration and orchestration-only skills for Google Stitch.",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "license": "Apache-2.0",
       "keywords": [
         "stitch",

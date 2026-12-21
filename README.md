@@ -26,7 +26,7 @@ Stitch Orchestrator is an open-source, browser-backed Streamable HTTP MCP bridge
 
 ## Project status
 
-First stable release: gateway, CLI, protocol and agent plugins 0.1.0, Chrome extension 0.6.1. Implemented and verified with **81 automated tests** (unit, mock, security, fault-injection, and official MCP SDK Streamable HTTP integration tests) plus live Chrome end-to-end runs on a disposable `DESIGN_V2` project:
+Current release: gateway, CLI, protocol and agent plugins 0.2.0, Chrome extension 0.6.1. Version 0.2.0 makes Google's official Stitch CLI the primary agent path, with the browser path as a fallback ([ADR-0003](docs/adr/0003-official-stitch-cli-primary.md)). Implemented and verified with **124 automated tests** (unit, mock, security, fault-injection, and official MCP SDK Streamable HTTP integration tests) plus live Chrome end-to-end runs on a disposable `DESIGN_V2` project:
 
 - **Chrome MV3 extension (`apps/extension/`, v0.6.1):** background execution coordinator, durable checkpoints, opt-in loopback WebSocket client with 1-click localhost pairing, read-only Stitch lifecycle observer, and offline manual popup.
 - **Shared protocol (`packages/protocol/`):** Zod v4 schemas and structured error/recovery catalog.
