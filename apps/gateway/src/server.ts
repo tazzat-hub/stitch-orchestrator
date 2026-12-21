@@ -24,7 +24,7 @@ import { GatewayStore, hashSecret } from './store.js';
 import { ExtensionWsHub } from './ws-hub.js';
 
 export const GATEWAY_SERVICE_ID = 'stitch-orchestrator';
-export const GATEWAY_VERSION = '0.1.0';
+export const GATEWAY_VERSION = '0.2.0';
 
 interface PendingPairingRequest {
   requestId: string;
