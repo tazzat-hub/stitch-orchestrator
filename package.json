@@ -1,6 +1,6 @@
 {
   "name": "stitch-orchestrator",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Browser-backed HTTP MCP orchestration bridge for Google Stitch.",
   "license": "Apache-2.0",
