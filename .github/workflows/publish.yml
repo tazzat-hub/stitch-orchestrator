@@ -20,6 +20,11 @@ on:
         required: false
         type: boolean
         default: false
+      allow_downgrade:
+        description: Allow the dist-tag to move to an older version than it points to now
+        required: false
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -104,8 +109,10 @@ jobs:
           TAG: ${{ steps.release.outputs.tag }}
           DIST_TAG: ${{ steps.release.outputs.dist_tag }}
           DRY_RUN: ${{ inputs.dry_run }}
+          ALLOW_DOWNGRADE: ${{ inputs.allow_downgrade }}
         run: |
           set -euo pipefail
           args=(--dir "$RUNNER_TEMP/release" --tag "$TAG" --dist-tag "$DIST_TAG")
           if [ "${DRY_RUN:-false}" = "true" ]; then args+=(--dry-run); fi
+          if [ "${ALLOW_DOWNGRADE:-false}" = "true" ]; then args+=(--allow-downgrade); fi
           node scripts/npm-publish-release.mjs "${args[@]}"

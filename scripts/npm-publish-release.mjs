@@ -32,17 +32,18 @@ const WAIT_TIMEOUT_MS = Number(process.env.NPM_PUBLISH_WAIT_MS || 10 * 60 * 1000
 const WAIT_INTERVAL_MS = 10 * 1000;
 
 function parseArgs(argv) {
-  const out = { dryRun: false };
+  const out = { dryRun: false, allowDowngrade: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--dry-run') out.dryRun = true;
+    else if (a === '--allow-downgrade') out.allowDowngrade = true;
     else if (a === '--dir') out.dir = argv[++i];
     else if (a === '--tag') out.tag = argv[++i];
     else if (a === '--dist-tag') out.distTag = argv[++i];
     else throw new Error(`Unknown argument: ${a}`);
   }
   if (!out.dir || !out.tag || !out.distTag) {
-    throw new Error('Usage: npm-publish-release.mjs --dir <assets> --tag vX.Y.Z --dist-tag latest|next [--dry-run]');
+    throw new Error('Usage: npm-publish-release.mjs --dir <assets> --tag vX.Y.Z --dist-tag latest|next [--dry-run] [--allow-downgrade]');
   }
   return out;
 }
@@ -52,11 +53,11 @@ function log(msg) {
 }
 
 // All npm arguments are validated package names, versions and paths, so joining them is safe.
-function npm(args, { allowFail = false } = {}) {
+function npm(args, { allowFail = false, env = process.env } = {}) {
   const isWin = process.platform === 'win32';
   const res = isWin
-    ? spawnSync(['npm', ...args.map((a) => (/\s/.test(a) ? `"${a}"` : a))].join(' '), { shell: true, encoding: 'utf8' })
-    : spawnSync('npm', args, { encoding: 'utf8' });
+    ? spawnSync(['npm', ...args.map((a) => (/\s/.test(a) ? `"${a}"` : a))].join(' '), { shell: true, encoding: 'utf8', env })
+    : spawnSync('npm', args, { encoding: 'utf8', env });
   if (res.status !== 0 && !allowFail) {
     throw new Error(`npm ${args.join(' ')} failed (exit ${res.status}):\n${res.stderr || res.stdout}`);
   }
@@ -85,7 +86,12 @@ function readTarballManifest(path) {
 
 function registryVersion(name, version) {
   const res = npm(['view', `${name}@${version}`, 'version', 'dist.shasum', '--json', '--prefer-online'], { allowFail: true });
-  if (!res.ok || !res.stdout) return null;
+  // A missing version prints nothing; a missing package is E404. Anything else is a real failure.
+  if (!res.ok) {
+    if (/\bE404\b/.test(res.stderr + res.stdout)) return null;
+    throw new Error(`npm view ${name}@${version} failed:\n${res.stderr || res.stdout}`);
+  }
+  if (!res.stdout) return null;
   const data = JSON.parse(res.stdout);
   if (Array.isArray(data) || data.version !== version) return null;
   return data;
@@ -139,11 +145,24 @@ function verifyAssets(dir, version) {
   });
 }
 
-function smokeInstall(version) {
+// The job can mint OIDC tokens, so the smoke install must not run third-party code: no
+// install scripts, nothing from the installed packages is executed, and the OIDC request
+// variables are removed from npm's environment. It only checks which versions resolve.
+// The abbreviated metadata npm install reads can lag behind npm view, so ETARGET is retried.
+async function smokeInstall(version) {
+  const env = { ...process.env };
+  delete env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
+  delete env.ACTIONS_ID_TOKEN_REQUEST_URL;
   const prefix = mkdtempSync(join(tmpdir(), 'so-npm-smoke-'));
   try {
-    npm(['install', '-g', '--prefix', prefix, '--prefer-online', '--no-fund', '--no-audit', `@stitch-orchestrator/cli@${version}`]);
-    const root = npm(['root', '-g', '--prefix', prefix]).stdout;
+    const spec = `@stitch-orchestrator/cli@${version}`;
+    await waitUntil(`${spec} to install`, () => {
+      const res = npm(['install', '-g', '--prefix', prefix, '--ignore-scripts', '--prefer-online', '--no-fund', '--no-audit', spec], { allowFail: true, env });
+      if (res.ok) return true;
+      if (/\bETARGET\b/.test(res.stderr + res.stdout)) return false;
+      throw new Error(`npm install ${spec} failed:\n${res.stderr || res.stdout}`);
+    });
+    const root = npm(['root', '-g', '--prefix', prefix], { env }).stdout;
     const cliDir = join(root, '@stitch-orchestrator', 'cli');
     const seen = [JSON.parse(readFileSync(join(cliDir, 'package.json'), 'utf8')).version];
     for (const dep of ['gateway', 'protocol']) {
@@ -153,12 +172,35 @@ function smokeInstall(version) {
       seen.push(JSON.parse(readFileSync(path, 'utf8')).version);
     }
     if (seen.some((v) => v !== version)) throw new Error(`Smoke install resolved versions ${seen.join(', ')}, expected ${version}`);
-    const help = spawnSync(process.execPath, [join(cliDir, 'dist', 'bin.js'), 'help'], { encoding: 'utf8' });
-    if (help.status !== 0) throw new Error(`stitch-orchestrator help exited ${help.status}: ${help.stderr}`);
-    log(`smoke install ok: cli, gateway and protocol all ${version}; 'stitch-orchestrator help' exits 0`);
+    if (!existsSync(join(cliDir, 'dist', 'bin.js'))) throw new Error('Smoke install has no dist/bin.js for the CLI');
+    log(`smoke install ok (scripts off): cli, gateway and protocol all ${version}`);
   } finally {
     rmSync(prefix, { recursive: true, force: true });
   }
+}
+
+// Semver precedence for X.Y.Z[-pre]: negative when a < b.
+function compareVersions(a, b) {
+  const parse = (v) => {
+    const [core, pre] = v.split('-', 2);
+    return { nums: core.split('.').map(Number), pre: pre === undefined ? null : pre.split('.') };
+  };
+  const x = parse(a);
+  const y = parse(b);
+  for (let i = 0; i < 3; i++) if (x.nums[i] !== y.nums[i]) return x.nums[i] - y.nums[i];
+  if (x.pre === null || y.pre === null) return (x.pre === null) - (y.pre === null);
+  for (let i = 0; i < Math.max(x.pre.length, y.pre.length); i++) {
+    const p = x.pre[i];
+    const q = y.pre[i];
+    if (p === undefined) return -1;
+    if (q === undefined) return 1;
+    const pn = /^\d+$/.test(p);
+    const qn = /^\d+$/.test(q);
+    if (pn && qn && Number(p) !== Number(q)) return Number(p) - Number(q);
+    if (pn !== qn) return pn ? -1 : 1;
+    if (p !== q) return p < q ? -1 : 1;
+  }
+  return 0;
 }
 
 async function main() {
@@ -171,6 +213,18 @@ async function main() {
   const run = opts.dryRun ? '(dry run) ' : '';
 
   const assets = verifyAssets(opts.dir, version);
+
+  // Never move a dist-tag backwards (for example a backport published after a newer release)
+  // unless explicitly allowed; checked before anything is published.
+  for (const pkg of assets) {
+    const current = distTags(pkg.name)[opts.distTag];
+    if (current && compareVersions(version, current) < 0) {
+      if (!opts.allowDowngrade) {
+        throw new Error(`${pkg.name} ${opts.distTag} is ${current}, newer than ${version}; refusing to move it back. Publish the release as a prerelease (dist-tag next) or rerun with allow_downgrade.`);
+      }
+      log(`${pkg.name}: allowing ${opts.distTag} to move back from ${current} to ${version}`);
+    }
+  }
 
   for (const pkg of assets) {
     const existing = registryVersion(pkg.name, version);
@@ -193,7 +247,7 @@ async function main() {
     return;
   }
 
-  smokeInstall(version);
+  await smokeInstall(version);
 
   for (const pkg of assets) {
     const tags = distTags(pkg.name);
