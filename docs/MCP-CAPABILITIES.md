@@ -1,4 +1,4 @@
-# Official Stitch MCP capability matrix (observed evidence)
+# Official Stitch MCP and CLI capability matrix (observed evidence)
 
 Empirical observations recorded against disposable test projects. Capabilities are integration-specific and may change as Google updates Stitch or its MCP server; re-verify after client or server updates.
 
@@ -26,10 +26,28 @@ Empirical observations recorded against disposable test projects. Capabilities a
 | `edit_screens` | Not tested (quota conserved) | **Unsupported (failed)** | Fast failure (~2 s) on an existing `DESIGN_V2` screen ID: `Encountered error in tool execution: Precondition check failed.` |
 | `generate_variants` | Not tested (quota conserved) | **Unsupported (failed)** | Fast failure (~2 s) on an existing `DESIGN_V2` screen ID: `Encountered error in tool execution: Precondition check failed.` |
 
+## Official Stitch CLI capability matrix (observed evidence)
+
+- **Date:** 2026-12-21
+- **Client:** `@google/stitch` CLI `0.14.2` (Windows, API-key auth), invoked as a shell tool
+- **Projects:** an existing `DESIGN_V2` canvas project (reads, one disposable generated screen and its rename/move) and a read-only listing across `DESIGN_V2` and `PROJECT_DESIGN` projects
+
+| Operation | CLI command | `DESIGN_V2` result | Notes |
+|---|---|---|---|
+| Auth check | `stitch status --json` | Supported | Reports `authenticated`, `authMethod`, `experiments.canvas`; key masked. `verified: false` means no API call was made. |
+| List projects | `stitch find projects --json` | Supported | Returns `projectType` for both project types. |
+| Canvas inventory | `stitch find nodes --project <id> --json` | Supported | Node `id` (`node_<id>`), `type`, `title`, `x`, `y`, `width`, `height`, `sourceUri`. Also `find files`, `find conversations`, `find comments`. |
+| Download screen HTML | `stitch get file <sourceUri> --out <path>` | Supported | Screen HTML loads `../../tailwind.config.js` (also a project file) plus CDN assets. |
+| Rename / move node | `stitch set node <node-id> --title ... --at x,y --etag ...` | **Supported (verified)** | Optimistic concurrency by `etag`; a re-read confirmed title and coordinates. Changes the canvas title only. |
+| Generate / edit screens | `stitch create conversation`, `stitch create message ... --wait` | **Supported (verified)** | The Stitch agent created a new screen in about 1–2 minutes and returned `responseText` plus `screens[]`. Non-interactive; `--wait` is capped at 300 s; poll `get conversation` after a timeout. |
+| Screen references | plain-text `@node_<id>` in the message | **Supported (verified)** | The agent resolved two mentioned screens and reported their exact titles without changing anything. No structured mention field exists. |
+| Agent-generated images | `stitch get file images/...` | Not verified | The CLI's own guidance warns these may return `PERMISSION_DENIED` under API-key auth. |
+
 ## Routing implications for Stitch Orchestrator
 
-1. **Detect `projectType` before dispatch:** `get_project` / `list_projects` exposes `projectType` directly (`PROJECT_DESIGN` vs `DESIGN_V2`).
-2. **Use official MCP for inventory, metadata and assets on `DESIGN_V2`:** `list_projects`, `get_project`, `list_screens`, `list_design_systems`, `update_project`, and `download_file` work without browser automation.
-3. **Route `DESIGN_V2` generation and editing to the browser executor before dispatch:** all three official generation/editing tools (`generate_screen_from_text`, `edit_screens`, `generate_variants`) currently fail precondition checks on `DESIGN_V2`, and no V2 conversational agent-chat tool is exposed by `StitchMCP`.
-4. **Direct browser-to-MCP screen ID correlation:** `DESIGN_V2` screen resource IDs (`node_<id>`), canvas `screenInstances[].id`, and Stitch browser mention chip IDs (`data-mention-chip="node_<id>"`) share the same identifier format, enabling exact reconciliation between browser-verified mentions and official MCP inventory.
-5. **Do not assume permanence:** treat `"Precondition check failed."` as an observed integration capability gap as of 2026-12-09 (Antigravity `1.5.25`), not a permanent API law. Re-probe when official MCP tools or server versions change.
+1. **Prefer the official Stitch CLI (ADR-0003):** it covers inventory, node metadata, assets and `DESIGN_V2` generation/editing, which the official MCP cannot generate on.
+2. **Detect `projectType` before dispatch:** `stitch find projects` (or `get_project` / `list_projects`) exposes `projectType` directly (`PROJECT_DESIGN` vs `DESIGN_V2`).
+3. **Official MCP is a fallback:** `list_projects`, `get_project`, `list_screens`, `list_design_systems`, `update_project` and `download_file` work on `DESIGN_V2`; its three generation/editing tools fail precondition checks there (2026-12-09).
+4. **Browser executor is a fallback:** use it when the CLI is missing or unauthenticated, when the user asks for it, or when a step needs the Stitch web UI.
+5. **Shared screen IDs:** `DESIGN_V2` canvas node IDs from the CLI (`node_<id>`), official MCP `screenInstances[].id` and browser mention chip IDs (`data-mention-chip="node_<id>"`) share one format, so browser jobs reconcile exactly against `stitch find nodes`.
+6. **Do not assume permanence:** re-probe when the CLI, official MCP tools or server versions change.
