@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync, chmodSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync, chmodSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -8,6 +8,7 @@ import {
   runDoctor,
   stitchCliNextActions,
   isShellNotFound,
+  STITCH_CLI_KILL_GRACE_MS,
   windowsTaskkillPath,
   type CommandResult,
   type CommandRunner
@@ -201,19 +202,29 @@ describe('defaultStitchRunner with a fake stitch on PATH', () => {
   });
 
   it.runIf(win)('keeps the deadline when the kill fails', async () => {
-    fakeStitch({ win: 'ping -n 3 127.0.0.1 >nul', sh: 'sleep 2' });
+    // The stand-in outlives the deadline plus the grace by about 2 s and marks when it ends, so the
+    // runner can only settle in time through the grace timer, not through the child closing.
+    fakeStitch({ win: 'ping -n 6 127.0.0.1 >nul\r\necho done>"%~dp0done.txt"', sh: 'sleep 5; echo done > "$(dirname "$0")/done.txt"' });
+    const marker = join(dir!, 'done.txt');
+    const deadline = 800;
     const saved = process.env.SystemRoot;
     process.env.SystemRoot = join(dir!, 'no-such-windows');
     try {
       const started = Date.now();
-      const r = await defaultStitchRunner(['--version'], 800);
+      const r = await defaultStitchRunner(['--version'], deadline);
+      const elapsed = Date.now() - started;
       expect(r.timedOut).toBe(true);
-      expect(Date.now() - started).toBeLessThan(4000);
+      expect(r.code).toBeNull();
+      expect(elapsed).toBeGreaterThanOrEqual(deadline + STITCH_CLI_KILL_GRACE_MS - 200);
+      expect(elapsed).toBeLessThan(deadline + STITCH_CLI_KILL_GRACE_MS + 1000);
+      expect(existsSync(marker)).toBe(false);
     } finally {
       process.env.SystemRoot = saved;
     }
-    // Let the unkilled stand-in exit before the folder is removed.
-    await new Promise(res => setTimeout(res, 2000));
+    // The unkilled stand-in keeps running; wait for it so the folder can be removed.
+    const until = Date.now() + 8000;
+    while (!existsSync(marker) && Date.now() < until) await new Promise(res => setTimeout(res, 200));
+    expect(existsSync(marker)).toBe(true);
   }, 20000);
 
   it('reports notFound for a missing command', async () => {
