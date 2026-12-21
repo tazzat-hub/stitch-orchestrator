@@ -1,0 +1,100 @@
+name: Publish npm packages
+
+# Publishes @stitch-orchestrator/protocol, gateway and cli from the tarballs attached to a
+# published GitHub release, using npm trusted publishing (OIDC): no npm token is stored.
+# The `npm` environment requires a maintainer's approval before the job starts.
+# Re-run safely with workflow_dispatch: versions already on the registry with the same
+# tarball are skipped; set dry_run to verify without publishing. See docs/RELEASE-TESTING.md.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish (vX.Y.Z)
+        required: true
+        type: string
+      dry_run:
+        description: Verify and smoke-install only; publish nothing and change no dist-tags
+        required: false
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish release tarballs to npm
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          # No registry-url: it would write an .npmrc with a placeholder token; npm
+          # authenticates to the default registry through OIDC on its own.
+          node-version: "26"
+          package-manager-cache: false
+      - name: Install npm with trusted-publishing dist-tag support
+        shell: bash
+        env:
+          NPM_VERSION: 11.21.3
+        run: |
+          set -euo pipefail
+          npm install -g "npm@${NPM_VERSION}" --no-fund --no-audit
+          test "$(npm --version)" = "${NPM_VERSION}"
+      - name: Resolve the release
+        id: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${EVENT_TAG:-$INPUT_TAG}"
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$tag' is not a vX.Y.Z release tag"
+            exit 1
+          fi
+          info="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease)"
+          if [ "$(jq -r .isDraft <<<"$info")" = "true" ]; then
+            echo "::error::Release $tag is still a draft; publish it first"
+            exit 1
+          fi
+          if [ "$(jq -r .isPrerelease <<<"$info")" = "true" ]; then dist_tag=next; else dist_tag=latest; fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "dist_tag=$dist_tag" >> "$GITHUB_OUTPUT"
+          echo "Publishing $tag to npm dist-tag $dist_tag"
+      - name: Download the release tarballs and checksums
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/release" \
+            --pattern 'stitch-orchestrator-*.tgz' --pattern SHA256SUMS.txt
+          ls -l "$RUNNER_TEMP/release"
+      - name: Verify, publish, smoke-install and tag
+        shell: bash
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          DIST_TAG: ${{ steps.release.outputs.dist_tag }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          args=(--dir "$RUNNER_TEMP/release" --tag "$TAG" --dist-tag "$DIST_TAG")
+          if [ "${DRY_RUN:-false}" = "true" ]; then args+=(--dry-run); fi
+          node scripts/npm-publish-release.mjs "${args[@]}"
