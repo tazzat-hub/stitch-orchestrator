@@ -25,5 +25,5 @@ Use Google's official Stitch CLI (`stitch`, npm `@google/stitch`) for inventory,
 - Keep project IDs, canvas node IDs (`node_<id>`), screen resource IDs, optional four-digit `@NNNN` label prefixes, tab IDs and browser session IDs distinct.
 - When the user uses `@NNNN` prefixes, require unique exact four-digit prefixes at the start of each screen title, preserve assigned IDs across moves or archival, and never reuse retired IDs.
 - Perform only requested naming, positioning or archival operations. Do not impose design conventions, visual layouts or archival judgments.
-- Acquire a cooperative project reservation (`project_acquire_lock`) before mutating when coordinating with other agents or browser jobs. The gateway cannot technically block direct CLI or MCP calls; say so.
+- Acquire a cooperative project reservation (`project_acquire_lock`) before mutating when coordinating with other agents or browser jobs, and release it (`project_release_lock`) after verifying the result. The gateway cannot technically block direct CLI or MCP calls; say so.
 - Follow the user's local export paths and keep private project data out of version-controlled repositories. Do not give design review or implementation advice.

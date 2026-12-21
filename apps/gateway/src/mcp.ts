@@ -230,7 +230,7 @@ export function createMcpServerForCaller(deps: {
   // 9. project_acquire_lock
   server.tool(
     'project_acquire_lock',
-    'Acquire a cooperative project reservation before official MCP or browser mutations. Note: cannot technically block direct external calls to Google.',
+    'Acquire a cooperative project reservation before Stitch CLI, official MCP or browser mutations. Note: cannot technically block direct external calls to Google.',
     ACQUIRE_LOCK_SCHEMA,
     async ({ projectId, ttlMs, reason }) => {
       if (!isProjectPermitted(caller, projectId)) {

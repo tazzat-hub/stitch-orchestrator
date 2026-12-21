@@ -61,7 +61,7 @@ async function main(): Promise<void> {
 
     case 'status':
     case 'doctor': {
-      const report = await runDoctor({ checkUpdates: !skipUpdateCheck });
+      const report = await runDoctor({ checkUpdates: !skipUpdateCheck, stitchCli: true });
       if (asJson) {
         console.log(JSON.stringify(report, null, 2));
       } else {
