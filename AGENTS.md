@@ -5,12 +5,12 @@ Read README, docs/ARCHITECTURE.md, docs/PROTOCOL.md, docs/RECOVERY.md, SECURITY.
 ## Rules
 
 - Limit public skills to orchestration. Do not give UI/UX advice, improve creative prompts, prescribe design-system conventions, review design quality or teach design-to-code. Preserve prompt intent; change only what execution requires.
-- Discover the installed official Stitch MCP tools and project type. Prefer supported official operations. DESIGN_V2 capability gaps are integration-specific and may change.
+- Prefer Google's official Stitch CLI (`@google/stitch`) for inventory, metadata, assets and DESIGN_V2 generation; use the official Stitch MCP and the browser path as fallbacks (docs/adr/0003-official-stitch-cli-primary.md). Discover the installed tools and project type before mutating. Capability gaps are integration-specific and may change.
 - Streamable HTTP MCP only. No stdio, no per-agent daemon. Use the official MCP SDK; negotiate supported protocol revisions. REST/SSE and WebSocket are separate interfaces.
 - One execution engine for manual and remote operations. Popup and dashboard never own execution. Manual works without gateway. Remote jobs work with popup closed, open target tabs when authorized, and recover or fail actionably if Chrome is unavailable.
 - Remote automation off by default. Localhost by default, secure pairing, least privilege, separate credentials, no arbitrary browser code or cookie access, no telemetry by default.
 - Project IDs are strings; do not confuse screen resource IDs, four-digit references, instance IDs, tab IDs or browser session IDs.
-- One cooperating writer per project. Official MCP and manual external actions cannot be technically locked by our gateway; say so. No bypassing locks, automatic fallback after ambiguous mutations, or blind Send retry.
+- One cooperating writer per project. Official CLI/MCP and manual external actions cannot be technically locked by our gateway; say so. No bypassing locks, automatic fallback after ambiguous mutations, or blind Send retry.
 - Persist intent before side effects. Distinguish dispatch, acceptance and completion. An unknown outcome is neither success nor failure. Keep uncertain projects blocked until reconciliation or explicit audited resolution.
 - Give every operation a deadline and structured errors with recovery instructions. Replay missed events and preserve job IDs and idempotency keys. The CLI must diagnose an offline gateway independently.
 - Protect drafts and attachments. Validate exact mentions, full prompt, editor identity and project immediately before Send. No fuzzy matches or silent replacement.

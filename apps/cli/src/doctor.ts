@@ -8,6 +8,7 @@ import {
 import { GATEWAY_SERVICE_ID, resolveAppPaths, type AppPaths } from '@stitch-orchestrator/gateway';
 import { detectAllClients, type ClientDetection } from './client-config.js';
 import { bindFailureMessage, findStartFailure, readLog } from './gateway-log.js';
+import { detectStitchCli, stitchCliNextActions, type CommandRunner, type StitchCliDetection } from './stitch-cli.js';
 import { CLI_VERSION, checkForUpdates, type UpdateCheckResult } from './update.js';
 
 export interface RuntimeStateFile {
@@ -54,6 +55,8 @@ export interface DoctorReport {
     activeCount: number;
     uncertainCount: number;
   };
+  /** Official Stitch CLI (`@google/stitch`): the primary path for direct project access. Advisory: never affects `ok`. Null when not requested. */
+  stitchCli: StitchCliDetection | null;
   clients: ClientDetection[];
   updates?: UpdateCheckResult;
   nextActions: string[];
@@ -67,6 +70,11 @@ export async function runDoctor(opts: {
   checkUpdates?: boolean;
   registryUrl?: string;
   releasesApiUrl?: string | null;
+  /**
+   * Run the read-only `stitch` CLI check: `true` uses the real CLI, a runner injects one (tests).
+   * Off by default so callers that only need gateway state (update, init) never spawn it.
+   */
+  stitchCli?: boolean | CommandRunner;
 } = {}): Promise<DoctorReport> {
   const paths = resolveAppPaths(opts.dataDir);
   const state = readRuntimeState(paths);
@@ -162,6 +170,11 @@ export async function runDoctor(opts: {
     nextActions.push(`Gateway protocol version ${protocolVersion} does not match CLI protocol ${PROTOCOL_VERSION}.`);
   }
 
+  const stitchCli = opts.stitchCli
+    ? await detectStitchCli(typeof opts.stitchCli === 'function' ? opts.stitchCli : undefined)
+    : null;
+  if (stitchCli) nextActions.push(...stitchCliNextActions(stitchCli));
+
   let updates: UpdateCheckResult | undefined;
   if (opts.checkUpdates) {
     updates = await checkForUpdates({
@@ -197,6 +210,7 @@ export async function runDoctor(opts: {
       error: gwError
     },
     locks: { activeCount, uncertainCount },
+    stitchCli,
     clients,
     ...(updates ? { updates } : {}),
     nextActions
