@@ -61,7 +61,7 @@ async function main(): Promise<void> {
 
     case 'status':
     case 'doctor': {
-      const report = await runDoctor({ checkUpdates: !skipUpdateCheck });
+      const report = await runDoctor({ checkUpdates: !skipUpdateCheck, stitchCli: true });
       if (asJson) {
         console.log(JSON.stringify(report, null, 2));
       } else {
@@ -77,7 +77,15 @@ async function main(): Promise<void> {
         }
         if (report.stitchCli) {
           const sc = report.stitchCli;
-          console.log(`Stitch CLI: ${sc.installed ? `v${sc.version ?? 'unknown'}, ${sc.authenticated ? `authenticated (${sc.authMethod ?? 'unknown'})` : 'NOT AUTHENTICATED'}` : 'not installed (optional; browser path only)'}`);
+          console.log(
+            `Stitch CLI: ${
+              !sc.installed && !sc.error
+                ? 'not installed (optional; browser path only)'
+                : sc.error
+                  ? `CHECK FAILED (${sc.error})`
+                  : `v${sc.version ?? 'unknown'}, ${sc.authenticated ? `authenticated (${sc.authMethod ?? 'unknown'})` : 'NOT AUTHENTICATED'}`
+            }`
+          );
         }
         for (const c of report.clients) {
           console.log(`Client ${c.client}: config=${c.configExists ? 'found' : 'missing'}, official=[${c.officialStitchServers.join(', ')}], orchestrator=[${c.orchestratorServers.join(', ')}]`);

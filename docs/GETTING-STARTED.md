@@ -93,7 +93,7 @@ Agents use Google's official Stitch CLI first for inventory, renames and moves, 
 
 ```bash
 npm install -g @google/stitch
-stitch login                      # browser sign-in, or: stitch login --api-key <key>
+stitch login                      # browser sign-in (or set the STITCH_API_KEY environment variable)
 stitch status --json              # expect "authenticated": true
 ```
 
