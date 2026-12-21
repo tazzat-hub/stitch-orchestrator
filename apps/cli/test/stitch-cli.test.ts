@@ -7,6 +7,7 @@ import {
   detectStitchCli,
   runDoctor,
   stitchCliNextActions,
+  isShellNotFound,
   windowsTaskkillPath,
   type CommandResult,
   type CommandRunner
@@ -121,6 +122,24 @@ describe('detectStitchCli', () => {
   });
 });
 
+describe('isShellNotFound', () => {
+  it.each([
+    ["'stitch' is not recognized as an internal or external command,", 1, 'win32', true],
+    ["'node' is not recognized as an internal or external command,", 1, 'win32', false],
+    ['sh: 1: stitch: not found', 127, 'linux', true],
+    ['/bin/sh: 1: stitch: not found', 127, 'linux', true],
+    ['/bin/sh: line 1: stitch: command not found', 127, 'linux', true],
+    ['sh: stitch: not found', 127, 'linux', true],
+    ['zsh: command not found: stitch', 127, 'darwin', true],
+    ['/usr/local/bin/stitch: line 2: so_missing: command not found', 127, 'linux', false],
+    ['/usr/local/bin/stitch: 2: so_missing: not found', 127, 'linux', false],
+    ["/usr/bin/env: 'node': No such file or directory", 127, 'linux', false],
+    ['sh: 1: stitch: not found', 1, 'linux', false]
+  ] as const)('%s (exit %s on %s) -> %s', (stderr, code, platform, expected) => {
+    expect(isShellNotFound(stderr, code, platform)).toBe(expected);
+  });
+});
+
 describe('windowsTaskkillPath', () => {
   it('resolves the system taskkill.exe by absolute path', () => {
     expect(windowsTaskkillPath({ SystemRoot: 'D:\\Win' })).toMatch(/^D:[\\/]Win[\\/]System32[\\/]taskkill\.exe$/);
@@ -182,19 +201,19 @@ describe('defaultStitchRunner with a fake stitch on PATH', () => {
   });
 
   it.runIf(win)('keeps the deadline when the kill fails', async () => {
-    fakeStitch({ win: 'ping -n 6 127.0.0.1 >nul', sh: 'sleep 5' });
+    fakeStitch({ win: 'ping -n 3 127.0.0.1 >nul', sh: 'sleep 2' });
     const saved = process.env.SystemRoot;
     process.env.SystemRoot = join(dir!, 'no-such-windows');
     try {
       const started = Date.now();
       const r = await defaultStitchRunner(['--version'], 800);
       expect(r.timedOut).toBe(true);
-      expect(Date.now() - started).toBeLessThan(4500);
+      expect(Date.now() - started).toBeLessThan(4000);
     } finally {
       process.env.SystemRoot = saved;
     }
     // Let the unkilled stand-in exit before the folder is removed.
-    await new Promise(res => setTimeout(res, 3500));
+    await new Promise(res => setTimeout(res, 2000));
   }, 20000);
 
   it('reports notFound for a missing command', async () => {

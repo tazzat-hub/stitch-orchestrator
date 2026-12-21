@@ -63,6 +63,22 @@ function killTree(pid: number | undefined): void {
   }
 }
 
+/**
+ * True only for the shell's own "command not found" for `stitch`, never for an error printed by a
+ * `stitch` shim that exists but fails inside (its lines start with the shim's own path, for example
+ * `/usr/local/bin/stitch: line 2: node: not found`, or name another command, `'node' is not recognized`).
+ */
+export function isShellNotFound(stderr: string, code: number | null, platform: NodeJS.Platform = process.platform): boolean {
+  if (platform === 'win32') return code !== 0 && /^'stitch' is not recognized\b/m.test(stderr);
+  if (code !== 127) return false;
+  // dash/busybox: "sh: 1: stitch: not found"; bash: "/bin/sh: line 1: stitch: command not found";
+  // zsh: "zsh: command not found: stitch". The prefix is the shell itself, never a path ending in /stitch.
+  return (
+    /^(?:\S*\/)?(?:sh|bash|dash|ash|ksh|zsh)(?:: (?:line )?\d+)?: stitch: (?:command )?not found\s*$/m.test(stderr) ||
+    /^(?:\S*\/)?zsh(?:: \d+)?: command not found: stitch\s*$/m.test(stderr)
+  );
+}
+
 export const defaultStitchRunner: CommandRunner = (args, timeoutMs) =>
   new Promise(resolve => {
     // npm installs a `stitch.cmd` shim on Windows, which only a shell can start, so run one fixed
@@ -86,16 +102,21 @@ export const defaultStitchRunner: CommandRunner = (args, timeoutMs) =>
       settled = true;
       clearTimeout(timer);
       clearTimeout(grace);
-      // Only the shell's own lookup failure means the command is missing. A shim that exists but
-      // fails inside (for example `'node' is not recognized`) is an installed CLI with an error.
-      const notFound = !timedOut && code !== 0 && /\bstitch\b[^\n]*(is not recognized|not found)/i.test(stderr);
+      const notFound = !timedOut && isShellNotFound(stderr, code);
       resolve({ code, stdout, notFound, timedOut });
     };
     const timer = setTimeout(() => {
       timedOut = true;
       killTree(child.pid);
       // The deadline holds even if the kill fails and the command never closes.
-      grace = setTimeout(() => finish(null), STITCH_CLI_KILL_GRACE_MS);
+      grace = setTimeout(() => {
+        // The kill did not take effect: stop reading and let go of the child so a hung command
+        // cannot keep this process alive after we report the timeout.
+        child.stdout?.destroy();
+        child.stderr?.destroy();
+        child.unref();
+        finish(null);
+      }, STITCH_CLI_KILL_GRACE_MS);
       grace.unref?.();
     }, timeoutMs);
     child.on('error', () => finish(null));
