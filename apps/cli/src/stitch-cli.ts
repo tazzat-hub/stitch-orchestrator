@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { homedir } from 'node:os';
+import { join } from 'node:path';
 
 // Read-only detection of Google's official Stitch CLI (npm `@google/stitch`, binary `stitch`).
 // Only `stitch --version` and `stitch status --json` run. `status` makes no API call and masks
@@ -28,12 +29,32 @@ export type CommandRunner = (args: string[], timeoutMs: number) => Promise<Comma
 
 export const STITCH_CLI_PACKAGE = '@google/stitch';
 export const STITCH_CLI_TIMEOUT_MS = 8000;
+/** After the deadline, how long to wait for the killed command to close before giving up on it. */
+export const STITCH_CLI_KILL_GRACE_MS = 2000;
+/** Output kept per stream; status output is a few hundred bytes. */
+const MAX_CAPTURE_BYTES = 64 * 1024;
+
+// Started from the home folder and with cmd.exe's current-folder lookup off, so a file in the folder
+// where doctor runs (for example a cloned repo) can never stand in for a command we start.
+// Built per call so the current environment (PATH included) applies.
+function safeSpawnOptions() {
+  return {
+    cwd: homedir(),
+    windowsHide: true,
+    env: { ...process.env, NO_COLOR: '1', NoDefaultCurrentDirectoryInExePath: '1' }
+  };
+}
+
+/** The system taskkill.exe by absolute path, never a name the caller's folder could shadow. */
+export function windowsTaskkillPath(env: NodeJS.ProcessEnv = process.env): string {
+  return join(env.SystemRoot || env.windir || 'C:\\Windows', 'System32', 'taskkill.exe');
+}
 
 function killTree(pid: number | undefined): void {
   if (!pid) return;
   try {
     if (process.platform === 'win32') {
-      spawn('taskkill', ['/pid', String(pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }).on('error', () => {});
+      spawn(windowsTaskkillPath(), ['/pid', String(pid), '/T', '/F'], { ...safeSpawnOptions(), stdio: 'ignore' }).on('error', () => {});
     } else {
       process.kill(-pid, 'SIGKILL');
     }
@@ -46,31 +67,37 @@ export const defaultStitchRunner: CommandRunner = (args, timeoutMs) =>
   new Promise(resolve => {
     // npm installs a `stitch.cmd` shim on Windows, which only a shell can start, so run one fixed
     // command line through the shell. The arguments are literals from this module, never input.
-    // Start in the home folder and tell cmd.exe not to search the current folder first, so a
-    // `stitch.cmd` in the folder where doctor runs (for example a cloned repo) is never executed.
     const child = spawn(['stitch', ...args].join(' '), {
+      ...safeSpawnOptions(),
       shell: true,
-      cwd: homedir(),
-      windowsHide: true,
       detached: process.platform !== 'win32',
-      stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, NO_COLOR: '1', NoDefaultCurrentDirectoryInExePath: '1' }
+      stdio: ['ignore', 'pipe', 'pipe']
     });
     let stdout = '';
     let stderr = '';
     let timedOut = false;
-    child.stdout?.on('data', d => (stdout += String(d)));
-    child.stderr?.on('data', d => (stderr += String(d)));
+    let settled = false;
+    const capture = (buf: string, d: unknown) => (buf.length < MAX_CAPTURE_BYTES ? (buf + String(d)).slice(0, MAX_CAPTURE_BYTES) : buf);
+    child.stdout?.on('data', d => (stdout = capture(stdout, d)));
+    child.stderr?.on('data', d => (stderr = capture(stderr, d)));
+    let grace: NodeJS.Timeout | undefined;
+    const finish = (code: number | null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      clearTimeout(grace);
+      // Only the shell's own lookup failure means the command is missing. A shim that exists but
+      // fails inside (for example `'node' is not recognized`) is an installed CLI with an error.
+      const notFound = !timedOut && code !== 0 && /\bstitch\b[^\n]*(is not recognized|not found)/i.test(stderr);
+      resolve({ code, stdout, notFound, timedOut });
+    };
     const timer = setTimeout(() => {
       timedOut = true;
       killTree(child.pid);
+      // The deadline holds even if the kill fails and the command never closes.
+      grace = setTimeout(() => finish(null), STITCH_CLI_KILL_GRACE_MS);
+      grace.unref?.();
     }, timeoutMs);
-    const finish = (code: number | null) => {
-      clearTimeout(timer);
-      // POSIX shells exit 127 for an unknown command; cmd.exe exits 1 with "is not recognized".
-      const notFound = !timedOut && (code === 127 || (code !== 0 && /not recognized|command not found/i.test(stderr)));
-      resolve({ code, stdout, notFound, timedOut });
-    };
     child.on('error', () => finish(null));
     child.on('close', code => finish(code));
   });
@@ -112,11 +139,19 @@ export async function detectStitchCli(
       authenticated?: unknown;
       authMethod?: unknown;
       experiments?: { canvas?: unknown };
-    };
+    } | null;
+    if (!s || typeof s.authenticated !== 'boolean') {
+      // For example a `{ success: false, error }` envelope: authentication is unknown, not false.
+      return {
+        ...base,
+        version,
+        error: status.code === 0 ? "'stitch status --json' returned an unexpected shape." : failed('stitch status --json', status)
+      };
+    }
     return {
       ...base,
       version,
-      authenticated: s.authenticated === true,
+      authenticated: s.authenticated,
       authMethod: typeof s.authMethod === 'string' ? s.authMethod : null,
       canvasEnabled: typeof s.experiments?.canvas === 'boolean' ? s.experiments.canvas : null
     };

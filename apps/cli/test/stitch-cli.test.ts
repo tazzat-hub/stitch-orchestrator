@@ -7,6 +7,7 @@ import {
   detectStitchCli,
   runDoctor,
   stitchCliNextActions,
+  windowsTaskkillPath,
   type CommandResult,
   type CommandRunner
 } from '../src/index.js';
@@ -98,6 +99,15 @@ describe('detectStitchCli', () => {
     expect(bad.error).toBe("'stitch status --json' exited with code 2.");
   });
 
+  it('treats a status error envelope as unknown authentication, not as unauthenticated', async () => {
+    const envelope = JSON.stringify({ success: false, error: { code: 'UNAVAILABLE' } });
+    const failed = await detectStitchCli(runner({ '--version': VERSION_OK, 'status --json': { code: 1, stdout: envelope } }));
+    expect(failed).toMatchObject({ authenticated: false, error: "'stitch status --json' exited with code 1." });
+    const odd = await detectStitchCli(runner({ '--version': VERSION_OK, 'status --json': { code: 0, stdout: envelope } }));
+    expect(odd.error).toBe("'stitch status --json' returned an unexpected shape.");
+    expect(stitchCliNextActions(odd)[0]).toMatch(/check failed/);
+  });
+
   it('reports a timed-out status as an error', async () => {
     const d = await detectStitchCli(runner({ '--version': VERSION_OK, 'status --json': { code: null, stdout: '', timedOut: true } }), 8000);
     expect(d).toMatchObject({ installed: true, version: '0.14.2', authenticated: false, error: "'stitch status --json' timed out after 8s." });
@@ -108,6 +118,13 @@ describe('detectStitchCli', () => {
     expect(v).toMatchObject({ installed: false, error: "Could not run 'stitch --version': spawn EPERM" });
     const s = await detectStitchCli(runner({ '--version': VERSION_OK, 'status --json': new Error('spawn EPERM') }));
     expect(s).toMatchObject({ installed: true, version: '0.14.2', error: "Could not run 'stitch status --json': spawn EPERM" });
+  });
+});
+
+describe('windowsTaskkillPath', () => {
+  it('resolves the system taskkill.exe by absolute path', () => {
+    expect(windowsTaskkillPath({ SystemRoot: 'D:\\Win' })).toMatch(/^D:[\\/]Win[\\/]System32[\\/]taskkill\.exe$/);
+    expect(windowsTaskkillPath({})).toMatch(/[\\/]System32[\\/]taskkill\.exe$/);
   });
 });
 
@@ -153,6 +170,31 @@ describe('defaultStitchRunner with a fake stitch on PATH', () => {
     expect(r.timedOut).toBe(true);
     expect(r.notFound).toBe(false);
     expect(Date.now() - started).toBeLessThan(10000);
+  }, 20000);
+
+  it('reports a shim that fails inside as installed with an error, not as missing', async () => {
+    fakeStitch({ win: 'so-missing-runtime-xyz --version', sh: 'so_missing_runtime_xyz --version' });
+    const r = await defaultStitchRunner(['--version'], 8000);
+    expect(r.notFound).toBe(false);
+    const d = await detectStitchCli(defaultStitchRunner, 8000);
+    expect(d.installed).toBe(true);
+    expect(d.error).toMatch(/exited with code/);
+  });
+
+  it.runIf(win)('keeps the deadline when the kill fails', async () => {
+    fakeStitch({ win: 'ping -n 6 127.0.0.1 >nul', sh: 'sleep 5' });
+    const saved = process.env.SystemRoot;
+    process.env.SystemRoot = join(dir!, 'no-such-windows');
+    try {
+      const started = Date.now();
+      const r = await defaultStitchRunner(['--version'], 800);
+      expect(r.timedOut).toBe(true);
+      expect(Date.now() - started).toBeLessThan(4500);
+    } finally {
+      process.env.SystemRoot = saved;
+    }
+    // Let the unkilled stand-in exit before the folder is removed.
+    await new Promise(res => setTimeout(res, 3500));
   }, 20000);
 
   it('reports notFound for a missing command', async () => {

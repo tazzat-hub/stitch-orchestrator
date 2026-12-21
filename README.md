@@ -56,7 +56,7 @@ See the full [Getting Started guide](docs/GETTING-STARTED.md) for npm/source ins
    - **Antigravity:** `agy plugin install https://github.com/tazzat-hub/stitch-orchestrator/tree/main/plugins/antigravity`
    - **Codex:** `npx codex-marketplace add tazzat-hub/stitch-orchestrator --plugins`
 5. **Set up the official Stitch CLI (recommended):** `npm install -g @google/stitch`, then authenticate in your own terminal with `stitch login` (or set the `STITCH_API_KEY` environment variable; avoid passing keys on the command line).
-6. **Verify:** Run `stitch-orchestrator doctor` (or `doctor_run` over MCP); it reports the gateway, the browser connection and whether the Stitch CLI is installed and authenticated. Agents use the Stitch CLI for inventory, metadata, downloads and `DESIGN_V2` generation, and the browser path as a fallback.
+6. **Verify:** Run `stitch-orchestrator doctor`; it reports the gateway, the browser connection and whether the Stitch CLI is installed and authenticated (`doctor_run` over MCP covers the gateway and browser only). Agents use the Stitch CLI for inventory, metadata, downloads and `DESIGN_V2` generation, and the browser path as a fallback.
 
 The extension popup is for manual prompt preparation and local controls. Agents use Streamable HTTP MCP; neither popup nor dashboard needs to be open. Browser-backed execution requires an available authenticated Chrome session, and remote execution is opt-in.
 
