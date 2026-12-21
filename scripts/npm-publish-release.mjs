@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Publishes the npm tarballs attached to a GitHub release, in dependency order.
 //
-//   node scripts/npm-publish-release.mjs --dir <assets> --tag v1.2.3 --dist-tag latest [--dry-run]
+//   node scripts/npm-publish-release.mjs --dir <assets> --tag v1.2.3 --dist-tag latest [--dry-run] [--allow-downgrade]
 //
 // <assets> must hold SHA256SUMS.txt and the three stitch-orchestrator-*-<version>.tgz files
 // from the release. Every tarball is checked against SHA256SUMS.txt and its own package.json
@@ -98,7 +98,11 @@ function registryVersion(name, version) {
 }
 
 function distTags(name) {
-  const res = npm(['view', name, 'dist-tags', '--json', '--prefer-online']);
+  const res = npm(['view', name, 'dist-tags', '--json', '--prefer-online'], { allowFail: true });
+  if (!res.ok) {
+    if (/\bE404\b/.test(res.stderr + res.stdout)) return {};
+    throw new Error(`npm view ${name} dist-tags failed:\n${res.stderr || res.stdout}`);
+  }
   return JSON.parse(res.stdout);
 }
 
@@ -157,7 +161,7 @@ async function smokeInstall(version) {
   try {
     const spec = `@stitch-orchestrator/cli@${version}`;
     await waitUntil(`${spec} to install`, () => {
-      const res = npm(['install', '-g', '--prefix', prefix, '--ignore-scripts', '--prefer-online', '--no-fund', '--no-audit', spec], { allowFail: true, env });
+      const res = npm(['install', '-g', '--prefix', prefix, '--ignore-scripts', '--allow-git=none', '--prefer-online', '--no-fund', '--no-audit', spec], { allowFail: true, env });
       if (res.ok) return true;
       if (/\bETARGET\b/.test(res.stderr + res.stdout)) return false;
       throw new Error(`npm install ${spec} failed:\n${res.stderr || res.stdout}`);
@@ -182,7 +186,9 @@ async function smokeInstall(version) {
 // Semver precedence for X.Y.Z[-pre]: negative when a < b.
 function compareVersions(a, b) {
   const parse = (v) => {
-    const [core, pre] = v.split('-', 2);
+    const dash = v.indexOf('-');
+    const core = dash < 0 ? v : v.slice(0, dash);
+    const pre = dash < 0 ? undefined : v.slice(dash + 1);
     return { nums: core.split('.').map(Number), pre: pre === undefined ? null : pre.split('.') };
   };
   const x = parse(a);

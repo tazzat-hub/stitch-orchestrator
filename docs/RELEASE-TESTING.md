@@ -35,7 +35,7 @@ Publishing the GitHub release starts the [Publish npm packages workflow](https:/
 
 It refuses, before publishing anything, to move a dist-tag to an older version than it points to now. Publish a backport (for example 0.1.1 after 0.2.0) as a GitHub prerelease so it goes to `next`, or start the workflow manually with `allow_downgrade`.
 
-To retry a failed run, start the workflow manually with the release tag; finished steps are skipped. Tick `dry_run` to run every check, including the scratch install, without publishing or changing dist-tags. To preview locally, download the release files and run `node scripts/npm-publish-release.mjs --dir <folder> --tag vX.Y.Z --dist-tag latest --dry-run`.
+To retry a failed run, start the workflow manually with the release tag; finished steps are skipped. Tick `dry_run` to run the checks without publishing or changing dist-tags; the scratch install and dist-tag preview run only when every package is already on the registry. To preview locally, download the release files and run `node scripts/npm-publish-release.mjs --dir <folder> --tag vX.Y.Z --dist-tag latest --dry-run`.
 
 After the workflow succeeds, upgrade a local install with `stitch-orchestrator update --apply`, which installs the new CLI and restarts the gateway. Run that as the updater smoke test from the previous release.
 
