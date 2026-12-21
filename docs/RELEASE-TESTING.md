@@ -24,7 +24,22 @@ Run the clean-install and upgrade tests outside the checkout, using a fresh Chro
 | Agent plugins | Install the Claude Code, Codex and Antigravity adapters from the documented release ZIP or marketplace path. | In each fresh client, verify the shared skills load, the official Stitch MCP config is preserved, and the installed adapter can make a prepare-only request through the released gateway. |
 | Chrome Web Store | Install the approved listing with **Add to Chrome** in a fresh profile. | If a prior store build exists, let Chrome upgrade the same store item and check the installed version, permissions and preserved settings. Repeat the standalone preparation and gateway pairing checks using the store-installed extension. |
 
-Publish the npm tarballs in dependency order: protocol, gateway, then CLI. Use the exact CI tarballs, with an alpha dist-tag while validating the release. Install by exact version during verification, then check the intended dist-tag separately. Run the CLI’s `update --apply` smoke test from the previous release when this version is on the tag the updater follows. [npm dist-tags](https://docs.npmjs.com/adding-dist-tags-to-packages)
+### Publish to npm
+
+Publishing the GitHub release starts the [Publish npm packages workflow](https://github.com/tazzat-hub/stitch-orchestrator/actions/workflows/publish.yml) (`publish.yml`). It runs in the `npm` environment, so a maintainer approves the job first. It uses npm trusted publishing (OIDC), so no npm token is stored in GitHub, and npm attaches a provenance statement to each package. The workflow runs `scripts/npm-publish-release.mjs`, which:
+
+1. downloads the release's three `.tgz` files and `SHA256SUMS.txt`, checks each file's SHA-256, package name, version and exact internal dependency versions;
+2. publishes protocol, gateway, then CLI under the temporary `alpha` dist-tag, waiting after each until the registry serves it (a version already on the registry with the same tarball is skipped; one with a different tarball stops the run);
+3. installs `@stitch-orchestrator/cli@<version>` into a scratch prefix with install scripts off and checks that the CLI, gateway and protocol all resolve to that version. Nothing from the installed packages runs, because the job can request publish tokens;
+4. moves `latest` (or `next` for a GitHub prerelease) to the new version on all three packages and removes `alpha`.
+
+It refuses, before publishing anything, to move a dist-tag to an older version than it points to now. Publish a backport (for example 0.1.1 after 0.2.0) as a GitHub prerelease so it goes to `next`, or start the workflow manually with `allow_downgrade`.
+
+To retry a failed run, start the workflow manually with the release tag; finished steps are skipped. Tick `dry_run` to run the checks without publishing or changing dist-tags; the scratch install and dist-tag preview run only when every package is already on the registry. To preview locally, download the release files and run `node scripts/npm-publish-release.mjs --dir <folder> --tag vX.Y.Z --dist-tag latest --dry-run`.
+
+After the workflow succeeds, upgrade a local install with `stitch-orchestrator update --apply`, which installs the new CLI and restarts the gateway. Run that as the updater smoke test from the previous release.
+
+**One-time setup (maintainer).** For each of `@stitch-orchestrator/protocol`, `@stitch-orchestrator/gateway` and `@stitch-orchestrator/cli`, open the package's **Settings → Trusted publisher** on npmjs.com, choose GitHub Actions and enter organization `tazzat-hub`, repository `stitch-orchestrator`, workflow `publish.yml` and environment `npm`. Allow both `npm publish` and `npm dist-tag`; dist-tag access is off by default. npm expects a new trusted publisher to complete its first publish within 2 days, so configure it shortly before a release, or check it is still active. In GitHub, the `npm` environment requires a maintainer as reviewer and allows deployments only from `v*` tags and `main`. Trusted publishing needs npm 11.5.1 or later, and dist-tags through OIDC need 11.21.0 or later, so the workflow installs a pinned npm. [Trusted publishing](https://docs.npmjs.com/trusted-publishers/) · [npm dist-tags](https://docs.npmjs.com/adding-dist-tags-to-packages)
 
 Keep candidate results separate from published-channel results. The GitHub draft lets maintainers inspect the assets and test a ZIP they download from the release page. Mark external GitHub verification complete only after testing the published prerelease with the same access as the intended audience.
 
