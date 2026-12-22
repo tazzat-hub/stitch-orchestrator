@@ -122,8 +122,10 @@ Check for newer CLI/gateway versions or apply an update in one step (preserves S
 
 ```bash
 stitch-orchestrator update          # dry-run check against npm
-stitch-orchestrator update --apply  # installs @stitch-orchestrator/cli@latest and restarts the gateway
+stitch-orchestrator update --apply  # installs the newest @stitch-orchestrator/cli and restarts the gateway
 ```
+
+On Windows, `update --apply` needs an installed CLI of 0.2.2 or newer. From an older one, run `npm install -g @stitch-orchestrator/cli@latest`, then `stitch-orchestrator restart`.
 
 `stitch-orchestrator doctor` also displays a non-blocking update notice whenever a newer CLI version is published (disable with `--no-update-check` or `STITCH_ORCHESTRATOR_NO_UPDATE_CHECK=1`).
 

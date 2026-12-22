@@ -20,6 +20,7 @@ import { gunzipSync } from 'node:zlib';
 import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fetchDistTags } from './npm-dist-tags.mjs';
 
 const PACKAGES = [
   { name: '@stitch-orchestrator/protocol', file: 'protocol' },
@@ -97,19 +98,10 @@ function registryVersion(name, version) {
   return data;
 }
 
-function distTags(name) {
-  const res = npm(['view', name, 'dist-tags', '--json', '--prefer-online'], { allowFail: true });
-  if (!res.ok) {
-    if (/\bE404\b/.test(res.stderr + res.stdout)) return {};
-    throw new Error(`npm view ${name} dist-tags failed:\n${res.stderr || res.stdout}`);
-  }
-  return JSON.parse(res.stdout);
-}
-
 async function waitUntil(what, check) {
   const deadline = Date.now() + WAIT_TIMEOUT_MS;
   for (;;) {
-    if (check()) return;
+    if (await check()) return;
     if (Date.now() > deadline) throw new Error(`Timed out after ${WAIT_TIMEOUT_MS / 1000}s waiting for ${what} on the registry`);
     log(`  waiting for ${what} on the registry...`);
     await new Promise((r) => setTimeout(r, WAIT_INTERVAL_MS));
@@ -223,7 +215,7 @@ async function main() {
   // Never move a dist-tag backwards (for example a backport published after a newer release)
   // unless explicitly allowed; checked before anything is published.
   for (const pkg of assets) {
-    const current = distTags(pkg.name)[opts.distTag];
+    const current = (await fetchDistTags(pkg.name))[opts.distTag];
     if (current && compareVersions(version, current) < 0) {
       if (!opts.allowDowngrade) {
         throw new Error(`${pkg.name} ${opts.distTag} is ${current}, newer than ${version}; refusing to move it back. Publish the release as a prerelease (dist-tag next) or rerun with allow_downgrade.`);
@@ -256,7 +248,7 @@ async function main() {
   await smokeInstall(version);
 
   for (const pkg of assets) {
-    const tags = distTags(pkg.name);
+    const tags = await fetchDistTags(pkg.name);
     if (tags[opts.distTag] === version) {
       log(`${pkg.name}: ${opts.distTag} already ${version}`);
     } else {
@@ -271,7 +263,7 @@ async function main() {
 
   if (!opts.dryRun) {
     for (const pkg of assets) {
-      await waitUntil(`${pkg.name} ${opts.distTag} -> ${version}`, () => distTags(pkg.name)[opts.distTag] === version);
+      await waitUntil(`${pkg.name} ${opts.distTag} -> ${version}`, async () => (await fetchDistTags(pkg.name))[opts.distTag] === version);
     }
   }
   log(`${run}done: ${assets.map((p) => p.name).join(', ')} ${version} on ${opts.distTag}`);
