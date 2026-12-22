@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { homedir } from 'node:os';
 
 const require = createRequire(import.meta.url);
 const cliPkg = require('../package.json') as { name: string; version: string };
@@ -165,6 +166,42 @@ export async function checkForUpdates(opts: CheckUpdatesOptions = {}): Promise<U
   return baseResult;
 }
 
+/** The only specs `update --apply` installs. Nothing in a match is special to a shell. */
+const INSTALL_SPEC = /^@stitch-orchestrator\/cli@\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
+
+export interface NpmInstallResult {
+  status: number | null;
+  stderr?: string;
+  signal?: string | null;
+  /** npm could not be started, or was stopped by Node. */
+  error?: { code?: string; message: string };
+}
+
+function runNpm(spec: string): NpmInstallResult {
+  const io = { encoding: 'utf8', stdio: 'pipe' } as const;
+  // npm is `npm.cmd` on Windows, which only a shell can start, so run one fixed command line. It
+  // starts in the home folder with cmd.exe's current-folder lookup off, so an `npm.cmd` in the
+  // folder where the update runs can never stand in for npm.
+  const res =
+    process.platform === 'win32'
+      ? spawnSync(`npm install -g ${spec}`, {
+          ...io,
+          shell: true,
+          cwd: homedir(),
+          windowsHide: true,
+          env: { ...process.env, NoDefaultCurrentDirectoryInExePath: '1' }
+        })
+      : spawnSync('npm', ['install', '-g', spec], io);
+  return { status: res.status, stderr: res.stderr, signal: res.signal, error: res.error };
+}
+
+function installFailure(res: NpmInstallResult): string {
+  const { code, message } = (res.error ?? {}) as { code?: string; message?: string };
+  if (res.error) return `npm install failed (${code ?? 'spawn error'}): ${message}`;
+  const how = res.status !== null ? `exit ${res.status}` : res.signal ? `killed by ${res.signal}` : 'no exit status';
+  return `npm install failed (${how}): ${(res.stderr || '').trim().slice(0, 300)}`;
+}
+
 export interface UpdatePlanResult {
   ok: boolean;
   applied: boolean;
@@ -179,10 +216,11 @@ export async function runUpdate(opts: CheckUpdatesOptions & {
   apply?: boolean;
   gatewayWasRunning?: boolean;
   restartGateway?: () => Promise<void>;
-  runNpmInstall?: (pkgSpec: string) => { status: number | null; stderr?: string };
+  runNpmInstall?: (pkgSpec: string) => NpmInstallResult;
 } = {}): Promise<UpdatePlanResult> {
   const check = await checkForUpdates(opts);
-  const pkgSpec = `${check.cli.packageName}@latest`;
+  // Install exactly the version that was checked; `latest` only when the check failed.
+  const pkgSpec = `${check.cli.packageName}@${check.cli.latest ?? 'latest'}`;
   const commands = [
     `npm install -g ${pkgSpec}`,
     'stitch-orchestrator restart'
@@ -224,26 +262,23 @@ export async function runUpdate(opts: CheckUpdatesOptions & {
     };
   }
 
-  const execInstall = opts.runNpmInstall ?? ((spec: string) => {
-    const npmBin = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-    const res = spawnSync(npmBin, ['install', '-g', spec], {
-      encoding: 'utf8',
-      stdio: 'pipe'
-    });
-    return { status: res.status, stderr: res.stderr };
+  const failed = (applied: boolean, message: string): UpdatePlanResult => ({
+    ok: false,
+    applied,
+    updated: false,
+    restartedGateway: false,
+    check,
+    commands,
+    message
   });
 
-  const installRes = execInstall(pkgSpec);
-  if (installRes.status !== 0) {
-    return {
-      ok: false,
-      applied: true,
-      updated: false,
-      restartedGateway: false,
-      check,
-      commands,
-      message: `npm install failed (exit ${installRes.status ?? 'unknown'}): ${(installRes.stderr || '').trim().slice(0, 300)}`
-    };
+  if (!INSTALL_SPEC.test(pkgSpec)) {
+    return failed(false, `Refusing to install ${JSON.stringify(pkgSpec)}: expected @stitch-orchestrator/cli@X.Y.Z.`);
+  }
+
+  const installRes = (opts.runNpmInstall ?? runNpm)(pkgSpec);
+  if (installRes.error || installRes.status !== 0) {
+    return failed(true, installFailure(installRes));
   }
 
   let restartedGateway = false;
