@@ -260,7 +260,7 @@ describe('@stitch-orchestrator/cli (M4)', () => {
     expect(dryUpd.ok).toBe(true);
     expect(dryUpd.applied).toBe(false);
     expect(installedSpec).toBeNull();
-    expect(dryUpd.commands).toContain('npm install -g @stitch-orchestrator/cli@latest');
+    expect(dryUpd.commands).toContain('npm install -g @stitch-orchestrator/cli@0.1.0-alpha.2');
 
     // 4. Apply update installs latest and restarts running gateway
     const appliedUpd = await runUpdate({
@@ -275,7 +275,7 @@ describe('@stitch-orchestrator/cli (M4)', () => {
     expect(appliedUpd.ok).toBe(true);
     expect(appliedUpd.updated).toBe(true);
     expect(appliedUpd.restartedGateway).toBe(true);
-    expect(installedSpec).toBe('@stitch-orchestrator/cli@latest');
+    expect(installedSpec).toBe('@stitch-orchestrator/cli@0.1.0-alpha.2');
     expect(restarted).toBe(true);
 
     // 5. Up-to-date version reports updateAvailable: false
