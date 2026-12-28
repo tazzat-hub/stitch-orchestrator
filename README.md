@@ -1,11 +1,10 @@
 # Stitch Orchestrator
 
-[![CI](https://github.com/tazzat-hub/stitch-orchestrator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tazzat-hub/stitch-orchestrator/actions/workflows/ci.yml)
-[![Extension tests](https://github.com/tazzat-hub/stitch-orchestrator/actions/workflows/extension-tests.yml/badge.svg?branch=main)](https://github.com/tazzat-hub/stitch-orchestrator/actions/workflows/extension-tests.yml)
-[![Workflow security](https://github.com/tazzat-hub/stitch-orchestrator/actions/workflows/workflow-security.yml/badge.svg?branch=main)](https://github.com/tazzat-hub/stitch-orchestrator/actions/workflows/workflow-security.yml)
+[![CI](https://github.com/tazzat-hub/stitch-orchestrator/actions/workflows/ci.yml/badge.svg?branch=stage&event=pull_request)](https://github.com/tazzat-hub/stitch-orchestrator/actions/workflows/ci.yml)
+[![Workflow security](https://github.com/tazzat-hub/stitch-orchestrator/actions/workflows/workflow-security.yml/badge.svg?branch=stage&event=pull_request)](https://github.com/tazzat-hub/stitch-orchestrator/actions/workflows/workflow-security.yml)
 [![MCP: Streamable HTTP](https://img.shields.io/badge/MCP-Streamable%20HTTP-blue)](docs/PROTOCOL.md)
 [![Benchmarks: local](https://img.shields.io/badge/benchmarks-local%20synthetic-blue)](benchmarks/README.md)
-[![Secret scan](https://github.com/tazzat-hub/stitch-orchestrator/actions/workflows/gitleaks.yml/badge.svg?branch=main)](https://github.com/tazzat-hub/stitch-orchestrator/actions/workflows/gitleaks.yml)
+[![Secret scan](https://github.com/tazzat-hub/stitch-orchestrator/actions/workflows/gitleaks.yml/badge.svg?branch=stage&event=pull_request)](https://github.com/tazzat-hub/stitch-orchestrator/actions/workflows/gitleaks.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
 ![Stitch Orchestrator side panel with a prepared prompt and verified screen references](docs/store/screenshot-1.png)
