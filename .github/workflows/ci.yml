@@ -1,7 +1,7 @@
 name: CI
 
 on:
-  # Not again after a merge: the pull request into main tests exactly the commit that main gets.
+  # Not again after a merge: the pull request into main tests the same content that main gets.
   # edited: a pull request pointed at main later must pass flow too.
   pull_request:
     types: [opened, synchronize, reopened, edited]
@@ -17,6 +17,8 @@ jobs:
   # Branch flow: feature branch -> pull request into stage -> pull request stage -> main.
   # Required on main by the main-required-pr-and-ci ruleset; skipped (counts as passed) elsewhere.
   flow:
+    # Another name elsewhere: GitHub counts a skipped job as passed, and it must not stand in for a red one.
+    name: ${{ github.base_ref == 'main' && 'flow' || 'flow (not into main)' }}
     if: github.event_name == 'pull_request' && github.base_ref == 'main'
     runs-on: ubuntu-24.04
     timeout-minutes: 2

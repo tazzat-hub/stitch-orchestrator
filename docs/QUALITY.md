@@ -53,4 +53,4 @@ Also test concurrent event subscribers and reconnect storms. Never stress Google
 
 ## CI
 
-Run lint, type checks, unit/integration tests and performance smoke on PRs; full regression on main; load/recovery nightly; live and soak tests manually; compatibility checks and measured reports for releases. Publish measured history via GitHub Pages and CI artifacts, README badges only real statuses. No fake coverage/performance values. Benchmark report format in benchmarks/README.md.
+Run lint, type checks, unit/integration tests and performance smoke on PRs; full regression on the pull request into main; load/recovery nightly; live and soak tests manually; compatibility checks and measured reports for releases. Publish measured history via GitHub Pages and CI artifacts, README badges only real statuses. No fake coverage/performance values. Benchmark report format in benchmarks/README.md.
