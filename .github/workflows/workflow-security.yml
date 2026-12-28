@@ -2,8 +2,6 @@ name: Workflow security
 
 on:
   pull_request:
-  push:
-    branches: [main, stage]
   workflow_dispatch:
 
 permissions: {}

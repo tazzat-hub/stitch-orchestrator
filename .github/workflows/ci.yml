@@ -1,9 +1,10 @@
 name: CI
 
 on:
+  # Not again after a merge: the pull request into main tests exactly the commit that main gets.
+  # edited: a pull request pointed at main later must pass flow too.
   pull_request:
-  push:
-    branches: [main, stage]
+    types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
 
 permissions: {}
@@ -79,3 +80,28 @@ jobs:
       - name: Run standalone daemon RSS, burst, and 10s multi-client soak check
         shell: bash
         run: pnpm soak -- --duration-sec=10
+
+  extension-tests:
+    name: Extension tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Syntax check extension scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in apps/extension/*.js apps/extension/tests/*.js; do
+            node --check "$f"
+          done
+      - name: Run baseline unit and mock regression tests
+        shell: bash
+        working-directory: apps/extension
+        run: npm test
